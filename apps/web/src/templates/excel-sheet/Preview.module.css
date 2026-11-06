@@ -1,43 +1,172 @@
 .root {
-  width: 1440px;
-  min-height: 900px;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
   background: #fff;
   color: #1f1f1f;
-  font-family: system-ui, sans-serif;
-  font-size: 14px;
+  font-family: var(--font-sheet);
+  font-size: 15px;
+  line-height: 1;
+  box-sizing: border-box;
 }
+
+/* ---- title bar ---- */
 .titleBar {
-  height: 36px;
-  background: #217346;
-  color: #fff;
   display: flex;
   align-items: center;
-  padding: 0 16px;
-  font-weight: 600;
-}
-.toolbar {
-  height: 72px;
+  flex: none;
   background: #f3f3f3;
-  border-bottom: 1px solid #d4d4d4;
+  border-bottom: 1px solid #dcdcdc;
+  padding: 0 12px;
 }
+.appIcon {
+  width: 18px;
+  height: 18px;
+  border-radius: 3px;
+  background:
+    linear-gradient(
+      90deg,
+      transparent 5px,
+      #fff 5px,
+      #fff 6px,
+      transparent 6px,
+      transparent 11px,
+      #fff 11px,
+      #fff 12px,
+      transparent 12px
+    ),
+    linear-gradient(
+      transparent 5px,
+      #fff 5px,
+      #fff 6px,
+      transparent 6px,
+      transparent 11px,
+      #fff 11px,
+      #fff 12px,
+      transparent 12px
+    ),
+    #3f8f6b;
+}
+.fileName {
+  flex: 1;
+  text-align: center;
+  font-size: 14px;
+  color: #333;
+}
+.winControls {
+  display: flex;
+  gap: 22px;
+  margin-right: 6px;
+}
+.winControls i {
+  width: 12px;
+  height: 12px;
+  border: 1.5px solid #555;
+  box-sizing: border-box;
+}
+.winControls i:first-child {
+  height: 0;
+  border-width: 0 0 1.5px;
+  margin-top: 6px;
+}
+.winControls i:last-child {
+  border: none;
+  position: relative;
+}
+.winControls i:last-child::before,
+.winControls i:last-child::after {
+  content: '';
+  position: absolute;
+  left: -1px;
+  top: 5px;
+  width: 14px;
+  height: 1.5px;
+  background: #555;
+  transform: rotate(45deg);
+}
+.winControls i:last-child::after {
+  transform: rotate(-45deg);
+}
+
+/* ---- menu + ribbon ---- */
+.menu {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 22px;
+  padding: 0 16px;
+  background: #f3f3f3;
+  font-size: 14px;
+  color: #333;
+}
+.menuActive {
+  font-weight: 700;
+  border-bottom: 2px solid #3f8f6b;
+  padding: 6px 0;
+}
+.ribbon {
+  display: flex;
+  flex: none;
+  background: #f7f7f7;
+  border-top: 1px solid #e3e3e3;
+  border-bottom: 1px solid #d4d4d4;
+  padding: 6px 8px;
+  box-sizing: border-box;
+}
+.ribbonGroup {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 18px;
+  border-right: 1px solid #dedede;
+  font-size: 12px;
+  color: #666;
+}
+.ribbonIcons {
+  display: flex;
+  gap: 8px;
+}
+.ribbonIcons i {
+  width: 22px;
+  height: 22px;
+  border-radius: 4px;
+  background: #dfe3e6;
+}
+
+/* ---- formula bar ---- */
 .formulaBar {
   display: flex;
-  height: 28px;
-  border-bottom: 1px solid #d4d4d4;
   align-items: center;
+  flex: none;
+  border-bottom: 1px solid #d4d4d4;
+  background: #fff;
+  font-size: 15px;
 }
 .nameBox {
-  width: 80px;
-  padding: 0 8px;
+  width: 90px;
+  padding: 0 10px;
+  box-sizing: border-box;
   border-right: 1px solid #d4d4d4;
+  height: 100%;
+  display: flex;
+  align-items: center;
+}
+.fx {
+  padding: 0 12px;
+  font-style: italic;
+  color: #777;
+  font-family: serif;
 }
 .formula {
-  padding: 0 8px;
+  padding: 0 4px;
+  white-space: nowrap;
 }
+
+/* ---- grid ---- */
 .grid {
   flex: 1;
+  min-height: 0;
   overflow: hidden;
 }
 .table {
@@ -47,11 +176,14 @@
 .table td,
 .table th {
   border: 1px solid #e1e1e1;
-  height: 24px;
-  padding: 0 6px;
+  padding: 0 5px;
+  height: 22px;
+  box-sizing: border-box;
   white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
+  text-overflow: clip;
+  font-weight: 400;
+  vertical-align: middle;
 }
 .corner,
 .colHead,
@@ -59,33 +191,71 @@
   background: #f3f3f3;
   color: #444;
   text-align: center;
-  font-weight: 400;
+  border-color: #d4d4d4 !important;
 }
 .rowHead {
-  width: 46px;
+  font-size: 13px;
+}
+.headActive {
+  background: #dcebe3;
+  color: #1c5c40;
+}
+.headerCell {
+  font-weight: 700 !important;
+  background: #f0f2f3;
+}
+.totalCell {
+  border-top: 2px solid #8a8a8a !important;
 }
 .selected {
-  outline: 2px solid #217346;
+  outline: 2px solid #2b8a5e;
   outline-offset: -2px;
+  position: relative;
 }
-.headerRow td {
-  font-weight: 700;
-  background: #eef0f2;
-}
-.tabs {
-  height: 32px;
+
+/* ---- bottom ---- */
+.sheetTabs {
   display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 0 8px;
+  flex: none;
+  align-items: stretch;
   background: #f3f3f3;
   border-top: 1px solid #d4d4d4;
+  font-size: 14px;
 }
 .tab {
-  padding: 4px 14px;
+  display: flex;
+  align-items: center;
+  padding: 0 18px;
+  color: #444;
+  border-right: 1px solid #dcdcdc;
 }
 .tabActive {
   background: #fff;
-  font-weight: 600;
-  border-bottom: 2px solid #217346;
+  font-weight: 700;
+  color: #1c5c40;
+  border-bottom: 3px solid #2b8a5e;
+}
+.addTab {
+  display: flex;
+  align-items: center;
+  padding: 0 14px;
+  font-size: 18px;
+  color: #666;
+}
+.statusBar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 14px;
+  padding: 0 14px;
+  background: #f3f3f3;
+  border-top: 1px solid #d4d4d4;
+  font-size: 13px;
+  color: #444;
+}
+.spacer {
+  flex: 1;
+}
+.zoom {
+  color: #666;
 }

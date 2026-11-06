@@ -1,3 +1,10 @@
+/* Font cho các preview mô phỏng app (self-host qua next/font, xem src/fonts.ts) */
+:root {
+  --font-sheet:
+    var(--font-carlito-latin), var(--font-carlito-latin-ext), var(--font-carlito-vietnamese),
+    Calibri, 'Segoe UI', sans-serif;
+}
+
 html,
 body {
   margin: 0;

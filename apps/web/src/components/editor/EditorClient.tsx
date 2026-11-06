@@ -16,6 +16,7 @@ import {
 } from 'antd';
 import Link from 'next/link';
 import { useCallback, useRef, useState } from 'react';
+import { ExportButton } from '@/components/editor/ExportButton';
 import { PreviewStage } from '@/components/preview/PreviewStage';
 import { TemplateForm } from '@/components/template-form/TemplateForm';
 import { useDebounced } from '@/lib/use-debounced';
@@ -111,6 +112,7 @@ export function EditorClient({ templateId }: { templateId: string }) {
         >
           <Button icon={<ReloadOutlined />}>Đặt lại mặc định</Button>
         </Popconfirm>
+        <ExportButton templateId={templateId} getNode={() => captureRef.current} />
       </Layout.Header>
       <Layout.Content style={{ minHeight: 0 }}>
         {isWide === undefined ? (
