@@ -1,0 +1,91 @@
+.root {
+  width: 1440px;
+  min-height: 900px;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  color: #1f1f1f;
+  font-family: system-ui, sans-serif;
+  font-size: 14px;
+}
+.titleBar {
+  height: 36px;
+  background: #217346;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  padding: 0 16px;
+  font-weight: 600;
+}
+.toolbar {
+  height: 72px;
+  background: #f3f3f3;
+  border-bottom: 1px solid #d4d4d4;
+}
+.formulaBar {
+  display: flex;
+  height: 28px;
+  border-bottom: 1px solid #d4d4d4;
+  align-items: center;
+}
+.nameBox {
+  width: 80px;
+  padding: 0 8px;
+  border-right: 1px solid #d4d4d4;
+}
+.formula {
+  padding: 0 8px;
+}
+.grid {
+  flex: 1;
+  overflow: hidden;
+}
+.table {
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.table td,
+.table th {
+  border: 1px solid #e1e1e1;
+  height: 24px;
+  padding: 0 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.corner,
+.colHead,
+.rowHead {
+  background: #f3f3f3;
+  color: #444;
+  text-align: center;
+  font-weight: 400;
+}
+.rowHead {
+  width: 46px;
+}
+.selected {
+  outline: 2px solid #217346;
+  outline-offset: -2px;
+}
+.headerRow td {
+  font-weight: 700;
+  background: #eef0f2;
+}
+.tabs {
+  height: 32px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 8px;
+  background: #f3f3f3;
+  border-top: 1px solid #d4d4d4;
+}
+.tab {
+  padding: 4px 14px;
+}
+.tabActive {
+  background: #fff;
+  font-weight: 600;
+  border-bottom: 2px solid #217346;
+}
