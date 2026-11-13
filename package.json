@@ -1,12 +1,13 @@
 {
   "name": "snapshot-studio",
   "private": true,
+  "packageManager": "pnpm@10.16.1",
   "engines": {
     "node": ">=22",
     "pnpm": ">=10"
   },
   "scripts": {
-    "dev": "pnpm --filter @snapshot/shared build && concurrently -k -n shared,api,web -c gray,blue,green \"pnpm --filter @snapshot/shared dev\" \"pnpm --filter @snapshot/api dev\" \"pnpm --filter @snapshot/web dev\"",
+    "dev": "pnpm --filter @snapshot/shared build && pnpm snaps:gen && concurrently -k -n shared,snaps,api,web -c gray,magenta,blue,green \"pnpm --filter @snapshot/shared dev\" \"pnpm --filter @snapshot/web snaps:gen --watch\" \"pnpm --filter @snapshot/api dev\" \"pnpm --filter @snapshot/web dev\"",
     "build": "pnpm --filter @snapshot/shared build && pnpm -r --workspace-concurrency=1 --filter \"!@snapshot/shared\" build",
     "lint": "eslint .",
     "format": "prettier --write .",
@@ -16,7 +17,10 @@
     "db:migrate": "docker compose run --rm flyway migrate",
     "db:info": "docker compose run --rm flyway info",
     "db:reset": "node scripts/db-reset.mjs",
-    "db:test:setup": "node scripts/db-test-setup.mjs"
+    "db:test:setup": "node scripts/db-test-setup.mjs",
+    "snaps:gen": "pnpm --filter @snapshot/web snaps:gen",
+    "snaps:check": "pnpm --filter @snapshot/web snaps:check",
+    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm snaps:check"
   },
   "devDependencies": {
     "@eslint/js": "^9.17.0",

@@ -6,7 +6,7 @@
     "snaps:gen": "tsx scripts/snaps-gen.ts",
     "snaps:check": "tsx scripts/snaps-check.ts",
     "predev": "pnpm snaps:gen",
-    "dev": "concurrently -k -n snaps,next -c gray,green \"pnpm snaps:gen --watch\" \"next dev -p 3000\"",
+    "dev": "next dev -p 3000",
     "prebuild": "pnpm snaps:gen",
     "build": "next build",
     "start": "next start -p 3000",
