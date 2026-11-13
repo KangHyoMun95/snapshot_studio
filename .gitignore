@@ -7,3 +7,6 @@ coverage
 .turbo
 .env.local
 .env*.local
+
+# sinh tự động bởi `pnpm snaps:gen`
+apps/web/src/snaps/registry.generated.ts
