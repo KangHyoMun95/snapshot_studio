@@ -1,4 +1,4 @@
-import type { ExcelColumn } from './schema';
+import type { ExcelColumn } from './props';
 
 type ColumnType = ExcelColumn['type'];
 

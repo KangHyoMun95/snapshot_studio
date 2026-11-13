@@ -21,7 +21,7 @@ import { PreviewStage } from '@/components/preview/PreviewStage';
 import { TemplateForm } from '@/components/template-form/TemplateForm';
 import { useDebounced } from '@/lib/use-debounced';
 import type { Zoom } from '@/lib/preview-scale';
-import type { FormValues } from '@/templates/types';
+import type { FormValues } from '@/forms/types';
 import { getTemplate } from '@/templates/registry';
 
 const ZOOM_OPTIONS: { label: string; value: Zoom }[] = [

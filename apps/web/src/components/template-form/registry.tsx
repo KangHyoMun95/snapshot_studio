@@ -1,7 +1,7 @@
 'use client';
 
 import type { ComponentType, ReactNode } from 'react';
-import type { FieldConfig, FormValues, InputConfig, InputType } from '@/templates/types';
+import type { FieldConfig, FormValues, InputConfig, InputType } from '@/forms/types';
 
 /* ----------------------------- Input (leaf) ------------------------------ */
 

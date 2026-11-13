@@ -1,4 +1,4 @@
-import type { FormValues, TableColumn } from '@/templates/types';
+import type { FormValues, TableColumn } from '@/forms/types';
 import { setIn } from './path';
 
 export function coerceCell(column: TableColumn, raw: string): unknown {

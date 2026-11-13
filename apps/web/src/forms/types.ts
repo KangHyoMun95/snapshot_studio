@@ -1,19 +1,5 @@
-import type { ComponentType } from 'react';
 import type { z } from 'zod';
 
-/* -------------------------------------------------------------------------- */
-/* Viewport                                                                    */
-/* -------------------------------------------------------------------------- */
-
-export interface Viewport {
-  device: 'desktop' | 'mobile';
-  width: number;
-  /** 'auto' khi chiều cao phụ thuộc nội dung (vd số dòng). */
-  height: number | 'auto';
-}
-
-/* -------------------------------------------------------------------------- */
-/* Field config                                                                */
 /* -------------------------------------------------------------------------- */
 
 export interface SelectOption {
@@ -23,8 +9,8 @@ export interface SelectOption {
 
 /**
  * Cấu hình riêng của từng loại ô nhập. Muốn thêm loại mới:
- *   1. `declare module '@/templates/types' { interface InputConfigMap { rating: {max?: number} } }`
- *   2. `registerInput('rating', { Control: RatingControl })` (xem components/template-form/registry.ts)
+ *   1. `declare module '@/forms/types' { interface InputConfigMap { rating: {max?: number} } }`
+ *   2. `registerInput('rating', { Control: RatingControl })` (xem components/template-form/registry.tsx)
  */
 export interface InputConfigMap {
   text: { placeholder?: string; maxLength?: number };
@@ -83,33 +69,13 @@ export interface TableField extends FieldBase {
 
 export type FieldConfig = LeafField | GroupField | TableField;
 
-/* -------------------------------------------------------------------------- */
-/* Template                                                                    */
-/* -------------------------------------------------------------------------- */
-
-export interface PreviewProps<TData> {
-  data: TData;
-}
-
-export interface TemplateDefinition<TData> {
-  id: string;
-  name: string;
-  description: string;
-  /** Số nguyên, tăng khi schema thay đổi. */
-  version: number;
-  viewport: Viewport;
-  schema: z.ZodType<TData, z.ZodTypeDef, unknown>;
-  defaultValues: TData;
+/** Phần FORM của một template: schema, giá trị mặc định và cấu hình ô nhập (Antd). Không biết gì về HTML snap. */
+export interface FormDefinition<TForm> {
+  schema: z.ZodType<TForm, z.ZodTypeDef, unknown>;
+  defaultValues: TForm;
   fields: FieldConfig[];
-  Preview: ComponentType<PreviewProps<TData>>;
-  /** Chuyển dữ liệu preset cũ sang schema hiện tại. */
-  migrate?: (oldData: unknown, fromVersion: number) => unknown;
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export type AnyTemplate = TemplateDefinition<any>;
-
-/** Helper để TypeScript suy ra TData từ schema và kiểm tra defaultValues/Preview khớp. */
-export function defineTemplate<TData>(def: TemplateDefinition<TData>): TemplateDefinition<TData> {
+export function defineForm<TForm>(def: FormDefinition<TForm>): FormDefinition<TForm> {
   return def;
 }

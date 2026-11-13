@@ -1,7 +1,7 @@
 'use client';
 
 import { Collapse } from 'antd';
-import type { GroupField, TableField as TableFieldConfig } from '@/templates/types';
+import type { GroupField, TableField as TableFieldConfig } from '@/forms/types';
 import { registerBlock, type BlockContext } from './registry';
 import { TableField } from './TableField';
 

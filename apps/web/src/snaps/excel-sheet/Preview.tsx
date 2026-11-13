@@ -1,8 +1,9 @@
 import type { CSSProperties } from 'react';
-import type { PreviewProps } from '../types';
+import type { SnapProps } from '../types';
+
 import { colLetter, formatCell, numberFormat, parseAddress, sumColumn, toNumber } from './format';
 import styles from './Preview.module.css';
-import type { ExcelColumn, ExcelSheetData } from './schema';
+import type { ExcelColumn, ExcelSnapData } from './props';
 
 /** Kích thước cố định (px) của khung 1440×900; dùng để tính số dòng/cột cần điền cho kín. */
 const W = 1440;
@@ -30,7 +31,7 @@ const FALLBACK_COLUMN: ExcelColumn = {
 type SheetRow =
   { kind: 'header' } | { kind: 'data'; index: number } | { kind: 'total' } | { kind: 'empty' };
 
-export function ExcelSheetPreview({ data }: PreviewProps<ExcelSheetData>) {
+export function ExcelSheetPreview({ data }: SnapProps<ExcelSnapData>) {
   const columns = data.columns ?? [];
   const rows = data.rows ?? [];
   const totalCols = (data.totalColumns ?? []).filter((i) => i >= 0 && i < columns.length);

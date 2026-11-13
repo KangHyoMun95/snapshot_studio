@@ -2,7 +2,7 @@
 
 import { Alert, Form, type FormInstance } from 'antd';
 import { type ReactNode, useCallback } from 'react';
-import type { FieldConfig, FormValues, LeafField } from '@/templates/types';
+import type { FieldConfig, FormValues, LeafField } from '@/forms/types';
 import { registerBuiltInBlocks } from './blocks';
 import { FormValuesContext } from './form-values-context';
 import { registerBuiltInInputs } from './inputs';

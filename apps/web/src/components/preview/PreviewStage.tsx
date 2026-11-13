@@ -2,7 +2,7 @@
 
 import { type ReactNode, type Ref, useEffect, useRef, useState } from 'react';
 import { computeScale, type Zoom } from '@/lib/preview-scale';
-import type { Viewport } from '@/templates/types';
+import type { Viewport } from '@/snaps/types';
 import styles from './PreviewStage.module.css';
 
 interface Props {

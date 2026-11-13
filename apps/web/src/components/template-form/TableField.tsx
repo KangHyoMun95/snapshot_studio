@@ -32,7 +32,7 @@ import {
 import { parsePath } from '@/lib/path';
 import { applyPaste } from '@/lib/table-paste';
 import { looksLikeTable, parseTsv } from '@/lib/tsv';
-import type { TableColumn, TableField as TableFieldConfig } from '@/templates/types';
+import type { TableColumn, TableField as TableFieldConfig } from '@/forms/types';
 import { useFormValues } from './form-values-context';
 import { getInput } from './registry';
 

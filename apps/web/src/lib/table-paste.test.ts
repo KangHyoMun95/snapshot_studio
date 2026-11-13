@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { TableColumn } from '@/templates/types';
+import type { TableColumn } from '@/forms/types';
 import { applyPaste } from './table-paste';
 import { parseTsv } from './tsv';
 
