@@ -1,9 +1,5 @@
 import { z } from 'zod';
-import {
-  NAME_MAX_LENGTH,
-  PRESET_DATA_MAX_BYTES,
-  TEMPLATE_ID_MAX_LENGTH,
-} from '../common/constants';
+import { NAME_MAX_LENGTH, PRESET_DATA_MAX_BYTES, SNAP_ID_MAX_LENGTH } from '../common/constants';
 import { utf8ByteLength } from '../common/utf8';
 
 const nameField = z
@@ -12,18 +8,18 @@ const nameField = z
   .min(1, 'Vui lòng nhập tên mẫu')
   .max(NAME_MAX_LENGTH, `Tên mẫu tối đa ${NAME_MAX_LENGTH} ký tự`);
 
-const templateIdField = z
-  .string({ required_error: 'Thiếu mã template' })
-  .min(1, 'Thiếu mã template')
-  .max(TEMPLATE_ID_MAX_LENGTH, `Mã template tối đa ${TEMPLATE_ID_MAX_LENGTH} ký tự`)
-  .regex(/^[a-z0-9][a-z0-9-]*$/, 'Mã template không hợp lệ');
+const snapIdField = z
+  .string({ required_error: 'Thiếu mã snap' })
+  .min(1, 'Thiếu mã snap')
+  .max(SNAP_ID_MAX_LENGTH, `Mã snap tối đa ${SNAP_ID_MAX_LENGTH} ký tự`)
+  .regex(/^[a-z0-9][a-z0-9-]*$/, 'Mã snap không hợp lệ');
 
-const templateVersionField = z
-  .number({ required_error: 'Thiếu phiên bản template' })
-  .int('Phiên bản template phải là số nguyên')
-  .min(1, 'Phiên bản template phải >= 1');
+const snapVersionField = z
+  .number({ required_error: 'Thiếu phiên bản snap' })
+  .int('Phiên bản snap phải là số nguyên')
+  .min(1, 'Phiên bản snap phải >= 1');
 
-/** Dữ liệu form: object JSON, không vượt PRESET_DATA_MAX_BYTES. Cấu trúc do template quyết định. */
+/** Dữ liệu form: object JSON, không vượt PRESET_DATA_MAX_BYTES. Cấu trúc do snap quyết định. */
 const dataField = z
   .record(z.string(), z.unknown(), {
     required_error: 'Thiếu dữ liệu mẫu',
@@ -34,8 +30,8 @@ const dataField = z
   });
 
 export const createPresetSchema = z.object({
-  templateId: templateIdField,
-  templateVersion: templateVersionField,
+  snapId: snapIdField,
+  snapVersion: snapVersionField,
   name: nameField,
   data: dataField,
 });
@@ -43,7 +39,7 @@ export type CreatePresetDto = z.infer<typeof createPresetSchema>;
 
 export const updatePresetSchema = z
   .object({
-    templateVersion: templateVersionField.optional(),
+    snapVersion: snapVersionField.optional(),
     name: nameField.optional(),
     data: dataField.optional(),
   })
@@ -53,14 +49,14 @@ export const updatePresetSchema = z
 export type UpdatePresetDto = z.infer<typeof updatePresetSchema>;
 
 export const listPresetsQuerySchema = z.object({
-  templateId: templateIdField.optional(),
+  snapId: snapIdField.optional(),
 });
 export type ListPresetsQuery = z.infer<typeof listPresetsQuerySchema>;
 
 export const presetSchema = z.object({
   id: z.string().uuid(),
-  templateId: z.string(),
-  templateVersion: z.number().int(),
+  snapId: z.string(),
+  snapVersion: z.number().int(),
   name: z.string(),
   data: z.record(z.string(), z.unknown()),
   createdAt: z.string().datetime(),

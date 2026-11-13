@@ -1,7 +1,0 @@
-'use client';
-
-import { createContext, useContext } from 'react';
-import type { FormValues } from '@/forms/types';
-
-export const FormValuesContext = createContext<FormValues>({});
-export const useFormValues = (): FormValues => useContext(FormValuesContext);

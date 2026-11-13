@@ -10,8 +10,8 @@ function makePreset(over: Partial<Preset> = {}): Preset {
   return {
     id: ID,
     userId: USER,
-    templateId: 'excel-sheet',
-    templateVersion: 1,
+    snapId: 'excel-sheet-pc',
+    snapVersion: 1,
     name: 'Mẫu 1',
     data: { a: 1 },
     createdAt: new Date('2026-01-01T00:00:00Z'),
@@ -47,11 +47,11 @@ describe('PresetsService', () => {
     service = new PresetsService(repo as unknown as Repository<Preset>);
   });
 
-  it('list: luôn lọc theo userId (và templateId nếu có)', async () => {
+  it('list: luôn lọc theo userId (và snapId nếu có)', async () => {
     repo.find.mockResolvedValue([makePreset()]);
-    const res = await service.list(USER, { templateId: 'excel-sheet' });
+    const res = await service.list(USER, { snapId: 'excel-sheet-pc' });
     expect(repo.find).toHaveBeenCalledWith({
-      where: { userId: USER, templateId: 'excel-sheet' },
+      where: { userId: USER, snapId: 'excel-sheet-pc' },
       order: { name: 'ASC' },
     });
     expect(res[0]!.createdAt).toBe('2026-01-01T00:00:00.000Z');
@@ -70,8 +70,8 @@ describe('PresetsService', () => {
 
   it('create: gắn userId của người dùng hiện tại', async () => {
     await service.create(USER, {
-      templateId: 'excel-sheet',
-      templateVersion: 1,
+      snapId: 'excel-sheet-pc',
+      snapVersion: 1,
       name: 'M',
       data: {},
     });
@@ -81,7 +81,7 @@ describe('PresetsService', () => {
   it('create: trùng tên -> 409', async () => {
     repo.save.mockRejectedValue(uniqueError());
     await expect(
-      service.create(USER, { templateId: 'excel-sheet', templateVersion: 1, name: 'M', data: {} }),
+      service.create(USER, { snapId: 'excel-sheet-pc', snapVersion: 1, name: 'M', data: {} }),
     ).rejects.toBeInstanceOf(ConflictException);
   });
 

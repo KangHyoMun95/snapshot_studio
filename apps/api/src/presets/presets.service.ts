@@ -13,8 +13,8 @@ import { Preset } from '../database/entities/preset.entity';
 export function toPresetResponse(p: Preset): PresetResponse {
   return {
     id: p.id,
-    templateId: p.templateId,
-    templateVersion: p.templateVersion,
+    snapId: p.snapId,
+    snapVersion: p.snapVersion,
     name: p.name,
     data: p.data,
     createdAt: p.createdAt.toISOString(),
@@ -22,7 +22,7 @@ export function toPresetResponse(p: Preset): PresetResponse {
   };
 }
 
-const DUPLICATE_MESSAGE = 'Đã có mẫu trùng tên trong template này';
+const DUPLICATE_MESSAGE = 'Đã có mẫu trùng tên trong snap này';
 
 @Injectable()
 export class PresetsService {
@@ -30,7 +30,7 @@ export class PresetsService {
 
   async list(userId: string, query: ListPresetsQuery): Promise<PresetResponse[]> {
     const rows = await this.presets.find({
-      where: { userId, ...(query.templateId ? { templateId: query.templateId } : {}) },
+      where: { userId, ...(query.snapId ? { snapId: query.snapId } : {}) },
       order: { name: 'ASC' },
     });
     return rows.map(toPresetResponse);
@@ -54,7 +54,7 @@ export class PresetsService {
     const preset = await this.findOwned(userId, id);
     if (dto.name !== undefined) preset.name = dto.name;
     if (dto.data !== undefined) preset.data = dto.data;
-    if (dto.templateVersion !== undefined) preset.templateVersion = dto.templateVersion;
+    if (dto.snapVersion !== undefined) preset.snapVersion = dto.snapVersion;
     try {
       return toPresetResponse(await this.presets.save(preset));
     } catch (err) {

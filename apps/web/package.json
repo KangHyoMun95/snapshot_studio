@@ -3,10 +3,16 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev -p 3000",
+    "snaps:gen": "tsx scripts/snaps-gen.ts",
+    "snaps:check": "tsx scripts/snaps-check.ts",
+    "predev": "pnpm snaps:gen",
+    "dev": "concurrently -k -n snaps,next -c gray,green \"pnpm snaps:gen --watch\" \"next dev -p 3000\"",
+    "prebuild": "pnpm snaps:gen",
     "build": "next build",
     "start": "next start -p 3000",
+    "pretypecheck": "pnpm snaps:gen",
     "typecheck": "tsc --noEmit",
+    "pretest": "pnpm snaps:gen",
     "test": "vitest run"
   },
   "dependencies": {
@@ -31,6 +37,9 @@
     "@types/node": "^22.10.5",
     "@types/react": "^19.0.2",
     "@types/react-dom": "^19.0.2",
+    "concurrently": "^9.1.0",
+    "jsdom": "^25.0.1",
+    "tsx": "^4.19.2",
     "typescript": "~5.7.2",
     "vitest": "^2.1.8"
   }

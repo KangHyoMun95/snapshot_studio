@@ -35,7 +35,7 @@ describeE2e('Auth + Presets (e2e)', () => {
     }
   });
 
-  const preset = { templateId: 'excel-sheet', templateVersion: 1, name: 'Mẫu A', data: { x: 1 } };
+  const preset = { snapId: 'excel-sheet-pc', snapVersion: 1, name: 'Mẫu A', data: { x: 1 } };
 
   it('chưa đăng nhập -> 401 theo apiErrorSchema', async () => {
     const res = await request(app.getHttpServer()).get('/presets').expect(401);
@@ -92,7 +92,7 @@ describeE2e('Auth + Presets (e2e)', () => {
 
     await agent.post('/presets').send(preset).expect(409);
 
-    const list = await agent.get('/presets').query({ templateId: 'excel-sheet' }).expect(200);
+    const list = await agent.get('/presets').query({ snapId: 'excel-sheet-pc' }).expect(200);
     expect(list.body.map((p: { id: string }) => p.id)).toContain(id);
 
     const updated = await agent

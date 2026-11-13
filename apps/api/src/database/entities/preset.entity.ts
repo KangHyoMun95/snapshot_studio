@@ -11,7 +11,7 @@ import {
 import { User } from './user.entity';
 
 @Entity({ name: 'presets' })
-@Index('presets_user_template_idx', ['userId', 'templateId'])
+@Index('presets_user_snap_idx', ['userId', 'snapId'])
 export class Preset {
   @PrimaryGeneratedColumn('uuid', { name: 'id' })
   id!: string;
@@ -23,11 +23,11 @@ export class Preset {
   @JoinColumn({ name: 'user_id' })
   user?: User;
 
-  @Column({ name: 'template_id', type: 'text' })
-  templateId!: string;
+  @Column({ name: 'snap_id', type: 'text' })
+  snapId!: string;
 
-  @Column({ name: 'template_version', type: 'int' })
-  templateVersion!: number;
+  @Column({ name: 'snap_version', type: 'int' })
+  snapVersion!: number;
 
   @Column({ name: 'name', type: 'text' })
   name!: string;

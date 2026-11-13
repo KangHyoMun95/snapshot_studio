@@ -20,7 +20,7 @@ describe('registerSchema', () => {
 });
 
 describe('createPresetSchema', () => {
-  const base = { templateId: 'excel-sheet', templateVersion: 1, name: 'Mẫu 1', data: { a: 1 } };
+  const base = { snapId: 'excel-sheet-pc', snapVersion: 1, name: 'Mẫu 1', data: { a: 1 } };
   it('chấp nhận preset hợp lệ', () => {
     expect(createPresetSchema.safeParse(base).success).toBe(true);
   });
