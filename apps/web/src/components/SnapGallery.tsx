@@ -4,6 +4,7 @@ import { DesktopOutlined, MobileOutlined } from '@ant-design/icons';
 import { Card, Col, Empty, Layout, Row, Segmented, Space, Tag, Typography } from 'antd';
 import Link from 'next/link';
 import { useState } from 'react';
+import { UserMenu } from '@/components/UserMenu';
 import { snaps } from '@/snaps';
 
 type Filter = 'all' | 'desktop' | 'mobile';
@@ -15,9 +16,10 @@ export function SnapGallery() {
   return (
     <Layout style={{ minHeight: '100vh' }}>
       <Layout.Header style={{ display: 'flex', alignItems: 'center' }}>
-        <Typography.Title level={4} style={{ color: '#fff', margin: 0 }}>
+        <Typography.Title level={4} style={{ color: '#fff', margin: 0, flex: 1 }}>
           Snapshot Studio
         </Typography.Title>
+        <UserMenu />
       </Layout.Header>
       <Layout.Content style={{ padding: 24, maxWidth: 1100, width: '100%', margin: '0 auto' }}>
         <Space style={{ marginBottom: 16 }} wrap>

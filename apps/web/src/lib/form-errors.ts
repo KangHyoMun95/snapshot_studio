@@ -1,5 +1,5 @@
 import type { FormInstance } from 'antd';
-import type { ZodError } from 'zod';
+import type { ZodError, ZodTypeAny } from 'zod';
 
 export type FieldErrors = Record<string, string[]>;
 type NamePath = (string | number)[];
@@ -47,4 +47,14 @@ export function applyFieldErrors(
   }
   form.setFields(fields);
   return unmatched;
+}
+
+/** Rule Antd dùng một zod schema (vd `loginSchema.shape.email`) để validate từng ô. */
+export function zodRule(schema: ZodTypeAny) {
+  return {
+    validator: async (_: unknown, value: unknown) => {
+      const r = schema.safeParse(value);
+      if (!r.success) throw new Error(r.error.issues[0]?.message ?? 'Giá trị không hợp lệ');
+    },
+  };
 }

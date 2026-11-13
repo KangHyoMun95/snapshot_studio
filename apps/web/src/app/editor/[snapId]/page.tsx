@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation';
+import { RequireAuth } from '@/components/RequireAuth';
 import { EditorClient } from '@/components/editor/EditorClient';
 import { getSnap, snaps } from '@/snaps';
 
@@ -10,5 +11,9 @@ export default async function EditorPage({ params }: { params: Promise<{ snapId:
   const { snapId } = await params;
   const snap = getSnap(snapId);
   if (!snap) notFound();
-  return <EditorClient snap={snap} />;
+  return (
+    <RequireAuth>
+      <EditorClient snap={snap} />
+    </RequireAuth>
+  );
 }

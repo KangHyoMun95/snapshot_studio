@@ -2,6 +2,7 @@
 
 import { ArrowLeftOutlined, ReloadOutlined } from '@ant-design/icons';
 import {
+  App,
   Button,
   Form,
   Grid,
@@ -15,9 +16,12 @@ import {
   Typography,
 } from 'antd';
 import Link from 'next/link';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ExportButton } from '@/components/editor/ExportButton';
-import { buildDefaults, FormFields } from '@/form-builder';
+import { PresetBar } from '@/components/editor/PresetBar';
+import { UserMenu } from '@/components/UserMenu';
+import { buildDefaults, buildZod, FormFields } from '@/form-builder';
+import { clearDraft, loadDraft, saveDraft } from '@/lib/draft';
 import { useDebounced } from '@/lib/use-debounced';
 import type { Zoom } from '@/lib/preview-scale';
 import { SnapFrame, type SnapFrameHandle } from '@/renderer/SnapFrame';
@@ -35,6 +39,7 @@ export function EditorClient({ snap }: { snap: SnapEntry }) {
   const { form: def, html } = snap;
   const defaults = useMemo(() => buildDefaults(def.fields), [def]);
   const screens = Grid.useBreakpoint();
+  const { message } = App.useApp();
   const [form] = Form.useForm();
   const [zoom, setZoom] = useState<Zoom>('fit');
   const [formKey, setFormKey] = useState(0);
@@ -45,13 +50,42 @@ export function EditorClient({ snap }: { snap: SnapEntry }) {
   // useWatch trả về {} khi Form chưa mount -> coi như chưa có dữ liệu, dùng giá trị mặc định/mới nhất
   const watchedRaw = Form.useWatch([], { form, preserve: true }) as FormValues | undefined;
   const watched = watchedRaw && Object.keys(watchedRaw).length > 0 ? watchedRaw : undefined;
-  if (watched) latest.current = watched;
-  const data = useDebounced(watched ?? latest.current, 150);
+  // Đang nạp dữ liệu mới (preset/nháp/đặt lại): bỏ qua giá trị cũ của useWatch cho tới khi Form mới mount.
+  const loading = useRef(false);
+  if (watched && !loading.current) latest.current = watched;
+  const data = useDebounced(loading.current ? latest.current : (watched ?? latest.current), 150);
 
   const loadData = useCallback((next: FormValues) => {
     latest.current = next;
+    loading.current = true;
     setFormKey((k) => k + 1);
   }, []);
+
+  // Nháp: khôi phục một lần sau khi mount (tránh lệch hydration), rồi tự lưu mỗi khi dữ liệu đổi.
+  const [draftReady, setDraftReady] = useState(false);
+  useEffect(() => {
+    const draft = loadDraft(def.id);
+    if (draft && draft.version === def.version) {
+      const parsed = buildZod(def.fields).safeParse(draft.data);
+      if (parsed.success) {
+        loadData(parsed.data);
+        void message.info('Đã khôi phục bản nháp gần nhất');
+      } else {
+        clearDraft(def.id);
+      }
+    }
+    setDraftReady(true);
+  }, [def, loadData, message]);
+  useEffect(() => {
+    if (draftReady) saveDraft(def.id, { version: def.version, data });
+  }, [draftReady, def, data]);
+
+  // Form mới đã mount với initialValues mới. Store của Form instance vẫn giữ giá trị cũ
+  // (rc-field-form ưu tiên store hơn initialValues) nên phải resetFields() để áp giá trị vừa nạp.
+  useEffect(() => {
+    if (formKey > 0) form.resetFields();
+    loading.current = false;
+  }, [formKey, form]);
 
   const isWide = screens.md;
   const formPane = (
@@ -102,7 +136,10 @@ export function EditorClient({ snap }: { snap: SnapEntry }) {
           display: 'flex',
           alignItems: 'center',
           gap: 12,
-          padding: '0 16px',
+          flexWrap: 'wrap',
+          height: 'auto',
+          minHeight: 64,
+          padding: '8px 16px',
           background: '#fff',
           borderBottom: '1px solid #f0f0f0',
         }}
@@ -113,15 +150,31 @@ export function EditorClient({ snap }: { snap: SnapEntry }) {
         <Typography.Text strong style={{ flex: 1 }}>
           {def.name}
         </Typography.Text>
+        <PresetBar
+          def={def}
+          defaults={defaults}
+          getData={() => form.getFieldsValue(true) as FormValues}
+          validate={() =>
+            form.validateFields().then(
+              () => true,
+              () => false,
+            )
+          }
+          onLoad={loadData}
+        />
         <Popconfirm
           title="Đặt lại mặc định?"
           description="Dữ liệu đang nhập sẽ bị thay bằng giá trị mặc định."
           okText="Đặt lại"
           cancelText="Hủy"
-          onConfirm={() => loadData(defaults)}
+          onConfirm={() => {
+            clearDraft(def.id);
+            loadData(defaults);
+          }}
         >
           <Button icon={<ReloadOutlined />}>Đặt lại mặc định</Button>
         </Popconfirm>
+        <UserMenu />
         <ExportButton
           snapId={def.id}
           getDocument={() => frameHandle.current?.getDocument() ?? null}
