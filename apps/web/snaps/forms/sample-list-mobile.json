@@ -1,0 +1,136 @@
+{
+  "id": "sample-list-mobile",
+  "name": "Danh sách đơn hàng (Mobile)",
+  "description": "Màn hình danh sách của app nội bộ trên điện thoại",
+  "device": "mobile",
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "version": 1,
+  "fields": [
+    {
+      "type": "group",
+      "label": "Thanh trạng thái & tiêu đề",
+      "fields": [
+        {
+          "type": "time",
+          "name": "time",
+          "label": "Giờ",
+          "required": true,
+          "default": "09:41"
+        },
+        {
+          "type": "number",
+          "name": "battery",
+          "label": "Pin (%)",
+          "min": 1,
+          "max": 100,
+          "precision": 0,
+          "default": 80
+        },
+        {
+          "type": "text",
+          "name": "title",
+          "label": "Tiêu đề",
+          "required": true,
+          "maxLength": 40,
+          "default": "Đơn hàng hôm nay"
+        },
+        {
+          "type": "checkbox",
+          "name": "showSearch",
+          "label": "Hiện ô tìm kiếm",
+          "default": true
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "name": "items",
+      "label": "Danh sách",
+      "minRows": 0,
+      "maxRows": 30,
+      "columns": [
+        {
+          "type": "text",
+          "name": "name",
+          "label": "Tên",
+          "required": true,
+          "maxLength": 40,
+          "width": 170
+        },
+        {
+          "type": "text",
+          "name": "desc",
+          "label": "Mô tả",
+          "maxLength": 60,
+          "width": 200
+        },
+        {
+          "type": "image",
+          "name": "avatar",
+          "label": "Ảnh",
+          "width": 160
+        },
+        {
+          "type": "select",
+          "name": "status",
+          "label": "Trạng thái",
+          "options": ["Mới", "Đang giao", "Hoàn tất", "Đã hủy"],
+          "width": 130
+        },
+        {
+          "type": "color",
+          "name": "color",
+          "label": "Màu nhãn",
+          "width": 120
+        },
+        {
+          "type": "number",
+          "name": "amount",
+          "label": "Số tiền",
+          "min": 0,
+          "width": 130
+        }
+      ],
+      "default": [
+        {
+          "name": "Nguyễn Văn An",
+          "desc": "DH-10231 · 3 sản phẩm",
+          "status": "Mới",
+          "color": "#1677ff",
+          "amount": 1250000
+        },
+        {
+          "name": "Trần Thị Bích",
+          "desc": "DH-10230 · 1 sản phẩm",
+          "status": "Đang giao",
+          "color": "#fa8c16",
+          "amount": 389000
+        },
+        {
+          "name": "Lê Quốc Cường",
+          "desc": "DH-10229 · 5 sản phẩm",
+          "status": "Hoàn tất",
+          "color": "#52c41a",
+          "amount": 4720000
+        },
+        {
+          "name": "Phạm Minh Đức",
+          "desc": "DH-10228 · 2 sản phẩm",
+          "status": "Đã hủy",
+          "color": "#f5222d",
+          "amount": 560000
+        },
+        {
+          "name": "Võ Hoài Em",
+          "desc": "DH-10227 · 4 sản phẩm",
+          "status": "Hoàn tất",
+          "color": "#52c41a",
+          "amount": 2150000
+        }
+      ]
+    }
+  ]
+}

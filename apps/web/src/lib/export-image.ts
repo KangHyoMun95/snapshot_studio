@@ -68,7 +68,7 @@ export function formatBytes(bytes: number): string {
 
 /** Đợi font và mọi <img> trong node tải xong trước khi chụp. */
 export async function waitForAssets(node: HTMLElement): Promise<void> {
-  await document.fonts.ready;
+  await node.ownerDocument.fonts.ready;
   const images = Array.from(node.querySelectorAll('img'));
   await Promise.all(
     images.map((img) =>
@@ -98,7 +98,7 @@ function canvasToBlob(canvas: HTMLCanvasElement, mime: string, quality: number):
 }
 
 /**
- * Chụp `node` ở kích thước gốc (offsetWidth/Height không bị ảnh hưởng bởi CSS transform: scale()
+ * Chụp `node` ở kích thước gốc (node nằm trong iframe nên không bị ảnh hưởng bởi CSS transform: scale()
  * của khung hiển thị) rồi mã hóa theo định dạng yêu cầu.
  */
 export async function exportNodeToImage(
@@ -112,8 +112,8 @@ export async function exportNodeToImage(
 
   await waitForAssets(node);
 
-  const width = node.offsetWidth;
-  const height = node.offsetHeight;
+  const width = node.scrollWidth;
+  const height = node.scrollHeight;
   const fontEmbedCSS = await getFontEmbedCSS(node);
 
   const canvas = await toCanvas(node, {

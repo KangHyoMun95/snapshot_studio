@@ -1,0 +1,168 @@
+{
+  "id": "excel-sheet-pc",
+  "name": "Bảng tính (PC)",
+  "description": "Ảnh chụp màn hình bảng tính kiểu Excel trên PC",
+  "device": "desktop",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "version": 1,
+  "fields": [
+    {
+      "type": "group",
+      "label": "Cửa sổ",
+      "fields": [
+        {
+          "type": "text",
+          "name": "fileName",
+          "label": "Tên file",
+          "required": true,
+          "maxLength": 120,
+          "default": "bao-cao-doanh-thu.xlsx"
+        },
+        {
+          "type": "text",
+          "name": "sheetName",
+          "label": "Tên sheet đang mở",
+          "required": true,
+          "maxLength": 31,
+          "default": "Sheet1"
+        },
+        {
+          "type": "checkbox",
+          "name": "showFormulaBar",
+          "label": "Hiện thanh công thức",
+          "default": true
+        }
+      ]
+    },
+    {
+      "type": "group",
+      "label": "Ô đang chọn",
+      "fields": [
+        {
+          "type": "select",
+          "name": "selectedCol",
+          "label": "Cột",
+          "required": true,
+          "options": ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L"],
+          "default": "B"
+        },
+        {
+          "type": "number",
+          "name": "selectedRow",
+          "label": "Dòng",
+          "required": true,
+          "min": 1,
+          "max": 38,
+          "precision": 0,
+          "default": 2
+        },
+        {
+          "type": "text",
+          "name": "formula",
+          "label": "Nội dung thanh công thức",
+          "maxLength": 200,
+          "default": "12"
+        }
+      ]
+    },
+    {
+      "type": "object",
+      "name": "headers",
+      "label": "Tiêu đề cột",
+      "fields": [
+        {
+          "type": "text",
+          "name": "a",
+          "label": "Cột A",
+          "maxLength": 30,
+          "default": "Sản phẩm"
+        },
+        {
+          "type": "text",
+          "name": "b",
+          "label": "Cột B",
+          "maxLength": 30,
+          "default": "Số lượng"
+        },
+        {
+          "type": "text",
+          "name": "c",
+          "label": "Cột C",
+          "maxLength": 30,
+          "default": "Đơn giá"
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "name": "rows",
+      "label": "Dữ liệu",
+      "minRows": 0,
+      "maxRows": 200,
+      "columns": [
+        {
+          "type": "text",
+          "name": "product",
+          "label": "Sản phẩm",
+          "maxLength": 60,
+          "width": 200
+        },
+        {
+          "type": "number",
+          "name": "qty",
+          "label": "Số lượng",
+          "min": 0,
+          "width": 110
+        },
+        {
+          "type": "number",
+          "name": "price",
+          "label": "Đơn giá",
+          "min": 0,
+          "width": 130
+        }
+      ],
+      "default": [
+        {
+          "product": "Cà phê hạt Arabica 500g",
+          "qty": 12,
+          "price": 185000
+        },
+        {
+          "product": "Trà ô long túi lọc",
+          "qty": 30,
+          "price": 62000
+        },
+        {
+          "product": "Bình giữ nhiệt 750ml",
+          "qty": 8,
+          "price": 259000
+        },
+        {
+          "product": "Sổ tay bìa cứng A5",
+          "qty": 45,
+          "price": 38000
+        }
+      ]
+    },
+    {
+      "type": "checkbox",
+      "name": "showTotal",
+      "label": "Hiện dòng tổng",
+      "default": true
+    }
+  ],
+  "computed": [
+    {
+      "name": "total",
+      "expr": "sum(rows, 'qty * price')"
+    },
+    {
+      "name": "rowCount",
+      "expr": "count(rows)"
+    }
+  ]
+}
