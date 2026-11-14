@@ -6,7 +6,6 @@ import {
   Button,
   Form,
   Grid,
-  Layout,
   Popconfirm,
   Segmented,
   Space,
@@ -19,7 +18,6 @@ import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ExportButton } from '@/components/editor/ExportButton';
 import { PresetBar } from '@/components/editor/PresetBar';
-import { UserMenu } from '@/components/UserMenu';
 import { buildDefaults, buildZod, FormFields } from '@/form-builder';
 import { clearDraft, loadDraft, saveDraft } from '@/lib/draft';
 import { useDebounced } from '@/lib/use-debounced';
@@ -35,7 +33,7 @@ const ZOOM_OPTIONS: { label: string; value: Zoom }[] = [
   { label: '100%', value: 1 },
 ];
 
-export function EditorClient({ snap }: { snap: SnapEntry }) {
+export function EditorClient({ snap, backHref }: { snap: SnapEntry; backHref: string }) {
   const { form: def, templateUrl } = snap;
   const defaults = useMemo(() => buildDefaults(def.fields), [def]);
   const screens = Grid.useBreakpoint();
@@ -130,21 +128,19 @@ export function EditorClient({ snap }: { snap: SnapEntry }) {
   );
 
   return (
-    <Layout style={{ height: '100vh' }}>
-      <Layout.Header
+    <div style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+      <div
         style={{
           display: 'flex',
           alignItems: 'center',
           gap: 12,
           flexWrap: 'wrap',
-          height: 'auto',
-          minHeight: 64,
           padding: '8px 16px',
           background: '#fff',
           borderBottom: '1px solid #f0f0f0',
         }}
       >
-        <Link href="/">
+        <Link href={backHref}>
           <Button type="text" icon={<ArrowLeftOutlined />} aria-label="Về danh sách snap" />
         </Link>
         <Typography.Text strong style={{ flex: 1 }}>
@@ -174,13 +170,12 @@ export function EditorClient({ snap }: { snap: SnapEntry }) {
         >
           <Button icon={<ReloadOutlined />}>Đặt lại mặc định</Button>
         </Popconfirm>
-        <UserMenu />
         <ExportButton
           snapId={def.id}
           getDocument={() => frameHandle.current?.getDocument() ?? null}
         />
-      </Layout.Header>
-      <Layout.Content style={{ minHeight: 0 }}>
+      </div>
+      <div style={{ flex: 1, minHeight: 0 }}>
         {isWide === undefined ? (
           <Spin style={{ margin: 48 }} />
         ) : isWide ? (
@@ -203,7 +198,7 @@ export function EditorClient({ snap }: { snap: SnapEntry }) {
             ]}
           />
         )}
-      </Layout.Content>
-    </Layout>
+      </div>
+    </div>
   );
 }

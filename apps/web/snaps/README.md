@@ -12,7 +12,7 @@ Không cần sửa code TypeScript. Các bước:
 1. Tạo `forms/<snap-id>.json` (có `"id": "<snap-id>"`, đúng bằng tên file).
 2. Tạo `templates/<snap-id>.html`.
 3. `pnpm snaps:check` — báo lỗi kèm số dòng.
-4. `pnpm snaps:gen` (hoặc để `pnpm dev` tự chạy ở chế độ watch) rồi mở `/editor/<snap-id>`.
+4. `pnpm snaps:gen` (hoặc để `pnpm dev` tự chạy ở chế độ watch) rồi mở `/pc/<snap-id>` (snap `desktop`) hoặc `/mobile/<snap-id>` (snap `mobile`).
 
 Quan hệ form ↔ template là 1-1. Bản mobile và PC của cùng một giao diện là hai snap riêng.
 

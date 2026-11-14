@@ -1,5 +1,5 @@
-import { SnapGallery } from '@/components/SnapGallery';
+import { redirect } from 'next/navigation';
 
 export default function HomePage() {
-  return <SnapGallery />;
+  redirect('/pc');
 }
