@@ -1,13 +1,32 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { buildDefaults, buildZod } from '@/form-builder';
 import { applyComputed } from '@/renderer';
 import { renderSnapHtml } from '@/renderer/render-html';
-import { snaps } from './index';
+import { snaps as entries } from './index';
+
+// registry chỉ giữ templateUrl; renderSnapHtml (test) đọc index.html từ thư mục template
+const snaps = entries.map((e) => ({
+  ...e,
+  html: readFileSync(
+    path.resolve(__dirname, '../../snaps/templates', e.form.id, 'index.html'),
+    'utf8',
+  ),
+}));
 
 const doc = (html: string) => new DOMParser().parseFromString(html, 'text/html');
 
 describe('snap mẫu', () => {
+  it('templateUrl trỏ tới public/snaps/<id>/index.html kèm hash', () => {
+    for (const s of snaps) {
+      expect(s.templateUrl).toMatch(
+        new RegExp(`^/snaps/${s.form.id}/index\\.html\\?v=[0-9a-f]{10}$`),
+      );
+    }
+  });
+
   it('có đủ hai snap mẫu, id duy nhất', () => {
     const ids = snaps.map((s) => s.form.id);
     expect(ids).toEqual(expect.arrayContaining(['excel-sheet-pc', 'sample-list-mobile']));

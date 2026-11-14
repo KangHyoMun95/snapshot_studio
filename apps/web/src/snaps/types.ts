@@ -1,7 +1,8 @@
 import type { FormDefinition } from '@/form-builder/schema';
 
-/** Một snap đã ghép cặp: form JSON (đã validate) + nội dung template HTML. */
+/** Một snap đã ghép cặp: form JSON (đã validate) + URL của template được serve từ `public/snaps/`. */
 export interface SnapEntry {
   form: FormDefinition;
-  html: string;
+  /** `/snaps/<id>/index.html?v=<hash nội dung thư mục>` */
+  templateUrl: string;
 }

@@ -10,3 +10,4 @@ coverage
 
 # sinh tự động bởi `pnpm snaps:gen`
 apps/web/src/snaps/registry.generated.ts
+apps/web/public/snaps/

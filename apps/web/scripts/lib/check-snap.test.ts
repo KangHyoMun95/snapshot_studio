@@ -76,14 +76,13 @@ describe('checkSnap', () => {
     const r = checkSnap(
       form,
       page(
-        '<script>alert(1)</script><img src="https://x.test/a.png"><img src="logo.png"><a href="//cdn.test/x">x</a>',
+        '<script>alert(1)</script><img src="https://x.test/a.png"><a href="//cdn.test/x">x</a>',
         '<link rel="stylesheet" href="https://fonts.test/a.css"><style>@import url(https://x.test/y.css); .a{background:url("http://x.test/z.png")}</style>',
       ),
     );
     const msgs = r.errors.map((e) => e.message).join('\n');
     expect(msgs).toContain('<script>');
     expect(msgs).toContain('https://x.test/a.png');
-    expect(msgs).toContain('logo.png');
     expect(msgs).toContain('//cdn.test/x');
     expect(msgs).toContain('https://fonts.test/a.css');
     expect(msgs).toContain('https://x.test/y.css');
@@ -140,6 +139,68 @@ describe('checkSnap', () => {
   });
 });
 
+describe('checkSnap — thư mục template', () => {
+  const tpl = (files: Record<string, string>) => {
+    const dir = mkdtempSync(path.join(os.tmpdir(), 'tpl-'));
+    for (const [name, content] of Object.entries(files)) {
+      mkdirSync(path.dirname(path.join(dir, name)), { recursive: true });
+      writeFileSync(path.join(dir, name), content);
+    }
+    return dir;
+  };
+  const html = (head: string, body = '') =>
+    GOOD.replace('<h1', `${body}<h1`).replace('</head>', `${head}</head>`);
+  const run = (files: Record<string, string>, h: string) =>
+    checkSnap(form, h, { templateDir: tpl(files) });
+
+  it('tài nguyên tương đối tồn tại -> hợp lệ', () => {
+    const r = run(
+      {
+        'css/style.css': "@font-face{src:url(../fonts/a.woff2)} .x{background:url('../img/a.png')}",
+        'fonts/a.woff2': 'f',
+        'img/a.png': 'p',
+      },
+      html('<link rel="stylesheet" href="css/style.css">', '<img src="img/a.png">'),
+    );
+    expect(r.errors).toEqual([]);
+  });
+
+  it('thiếu tệp được tham chiếu từ HTML và từ CSS (kèm tên file)', () => {
+    const r = run(
+      {
+        'css/style.css':
+          '.a{}\n.b{background:url(../img/missing.png)}\n@font-face{src:url(../fonts/no.woff2)}',
+      },
+      html('<link rel="stylesheet" href="css/none.css">', '<img src="img/ghost.png">'),
+    );
+    const msgs = r.errors.map((e) => `${e.file ?? 'index'}:${e.line}:${e.message}`).join('\n');
+    expect(msgs).toContain('css/none.css');
+    expect(msgs).toContain('img/ghost.png');
+    expect(msgs).toContain('css/style.css:2:CSS trỏ tới tệp không tồn tại: ../img/missing.png');
+    expect(msgs).toContain('css/style.css:3:CSS trỏ tới tệp không tồn tại: ../fonts/no.woff2');
+  });
+
+  it('đường dẫn tuyệt đối, URL ngoài trong CSS, và file .js là lỗi', () => {
+    const r = run(
+      {
+        'css/style.css': '@import url(https://x.test/a.css); .a{background:url(/img/a.png)}',
+        'app.js': 'alert(1)',
+      },
+      html('<link rel="stylesheet" href="/css/style.css">'),
+    );
+    const msgs = r.errors.map((e) => e.message).join('\n');
+    expect(msgs).toContain('đường dẫn tuyệt đối');
+    expect(msgs).toContain('https://x.test/a.css');
+    expect(msgs).toContain('/img/a.png');
+    expect(msgs).toContain('JavaScript');
+  });
+
+  it('trỏ ra ngoài thư mục template là lỗi', () => {
+    const r = run({}, html('', '<img src="../secret.png">'));
+    expect(r.errors.map((e) => e.message).join()).toContain('ngoài thư mục template');
+  });
+});
+
 describe('loadSnaps', () => {
   const setup = (forms: Record<string, string>, templates: Record<string, string>) => {
     const root = mkdtempSync(path.join(os.tmpdir(), 'snaps-'));
@@ -147,18 +208,25 @@ describe('loadSnaps', () => {
     mkdirSync(dirs.forms);
     mkdirSync(dirs.templates);
     for (const [k, v] of Object.entries(forms)) writeFileSync(path.join(dirs.forms, k), v);
-    for (const [k, v] of Object.entries(templates)) writeFileSync(path.join(dirs.templates, k), v);
+    for (const [k, v] of Object.entries(templates)) {
+      mkdirSync(path.join(dirs.templates, k));
+      if (v !== null) writeFileSync(path.join(dirs.templates, k, 'index.html'), v);
+    }
     return dirs;
   };
   const valid = (id: string) => JSON.stringify({ ...form, id });
 
-  it('ghép cặp theo tên file', () => {
-    const r = loadSnaps(setup({ 'demo.json': valid('demo') }, { 'demo.html': GOOD }));
+  it('ghép cặp theo tên và có hash nội dung', () => {
+    const dirs = setup({ 'demo.json': valid('demo') }, { demo: GOOD });
+    const r = loadSnaps(dirs);
     expect(r.problems).toEqual([]);
     expect(r.snaps.map((s) => s.id)).toEqual(['demo']);
+    const h1 = r.snaps[0]?.hash;
+    writeFileSync(path.join(dirs.templates, 'demo', 'style.css'), 'a{}');
+    expect(loadSnaps(dirs).snaps[0]?.hash).not.toBe(h1);
   });
 
-  it('thiếu cặp, id khác tên file, JSON hỏng, form sai schema', () => {
+  it('thiếu cặp, thiếu index.html, id khác tên, JSON hỏng, form sai schema', () => {
     const r = loadSnaps(
       setup(
         {
@@ -166,13 +234,15 @@ describe('loadSnaps', () => {
           'wrong.json': valid('other'),
           'broken.json': '{',
           'bad.json': JSON.stringify({ id: 'bad' }),
+          'noindex.json': valid('noindex'),
         },
-        { 'only-html.html': '<p></p>', 'wrong.html': '<p></p>', 'broken.html': '', 'bad.html': '' },
+        { 'only-dir': '<p></p>', wrong: '<p></p>', broken: '', bad: '', noindex: null as never },
       ),
     );
     const text = r.problems.join('\n');
-    expect(text).toContain('thiếu template only-form.html');
-    expect(text).toContain('thiếu form only-html.json');
+    expect(text).toContain('thiếu thư mục template');
+    expect(text).toContain('thiếu form forms/only-dir.json');
+    expect(text).toContain('noindex: thiếu index.html');
     expect(text).toContain('id "other" khác tên file "wrong"');
     expect(text).toContain('broken.json: JSON không hợp lệ');
     expect(text).toContain('bad.json');

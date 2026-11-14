@@ -36,7 +36,7 @@ const ZOOM_OPTIONS: { label: string; value: Zoom }[] = [
 ];
 
 export function EditorClient({ snap }: { snap: SnapEntry }) {
-  const { form: def, html } = snap;
+  const { form: def, templateUrl } = snap;
   const defaults = useMemo(() => buildDefaults(def.fields), [def]);
   const screens = Grid.useBreakpoint();
   const { message } = App.useApp();
@@ -118,7 +118,7 @@ export function EditorClient({ snap }: { snap: SnapEntry }) {
       </div>
       <div style={{ flex: 1, minHeight: 0 }}>
         <SnapFrame
-          html={html}
+          templateUrl={templateUrl}
           data={data}
           computed={def.computed}
           viewport={def.viewport}

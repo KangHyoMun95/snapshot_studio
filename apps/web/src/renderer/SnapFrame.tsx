@@ -1,10 +1,10 @@
 'use client';
 
-import { type Ref, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
+import { type Ref, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { computeScale, type Zoom } from '@/lib/preview-scale';
 import { bind } from './bind';
 import { applyComputed, type ComputedField } from './expr';
-import { parseTemplate } from './render-html';
+import { sanitizeDocument } from './render-html';
 import styles from './SnapFrame.module.css';
 
 export interface SnapFrameHandle {
@@ -13,7 +13,8 @@ export interface SnapFrameHandle {
 }
 
 interface Props {
-  html: string;
+  /** URL của `index.html` trong `public/snaps/<id>/` (có `?v=<hash>`). */
+  templateUrl: string;
   data: Record<string, unknown>;
   computed?: readonly ComputedField[];
   viewport: { width: number; height: number | 'auto' };
@@ -37,33 +38,38 @@ function useElementSize<T extends HTMLElement>() {
 }
 
 /**
- * Hiển thị template trong `<iframe srcdoc sandbox="allow-same-origin">` (không có allow-scripts).
- * Template load đúng một lần; mỗi lần dữ liệu đổi ta thay `<body>` bằng bản gốc đã clone rồi `bind`
- * lại ngay trong iframe — không reload nên không bị nháy.
+ * Hiển thị template bằng `<iframe src={templateUrl} sandbox="allow-same-origin">` (không có allow-scripts):
+ * cùng origin nên đường dẫn tương đối (css/, img/, fonts/) hoạt động và app đọc được `contentDocument`.
+ * Sau `load` ta lưu bản clone `<body>` gốc; mỗi lần dữ liệu đổi thay `<body>` bằng bản clone mới rồi
+ * `bind` lại ngay trong iframe — không reload nên không nháy. Khi `templateUrl` đổi thì iframe load lại.
  */
-export function SnapFrame({ html, data, computed, viewport, zoom, handleRef }: Props) {
+export function SnapFrame({ templateUrl, data, computed, viewport, zoom, handleRef }: Props) {
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const pristine = useRef<HTMLElement | null>(null);
-  const [ready, setReady] = useState(false);
+  // URL của lần load đã hoàn tất: khác `templateUrl` nghĩa là đang tải lại
+  const [loadedUrl, setLoadedUrl] = useState<string | null>(null);
   const [autoHeight, setAutoHeight] = useState(0);
   const [frameRef, frameSize] = useElementSize<HTMLDivElement>();
-
-  // srcdoc chỉ phụ thuộc `html`: đổi dữ liệu không làm iframe reload.
-  const srcDoc = useMemo(() => {
-    const doc = parseTemplate(html);
-    return `<!DOCTYPE html>\n${doc.documentElement.outerHTML}`;
-  }, [html]);
+  const ready = loadedUrl === templateUrl;
 
   useImperativeHandle(handleRef, () => ({
-    getDocument: () => iframeRef.current?.contentDocument ?? null,
+    getDocument: () => (ready ? (iframeRef.current?.contentDocument ?? null) : null),
   }));
 
   const onLoad = () => {
     const doc = iframeRef.current?.contentDocument;
-    if (!doc) return;
+    if (!doc || !doc.body || doc.location.href === 'about:blank') return;
+    sanitizeDocument(doc);
     pristine.current = doc.body.cloneNode(true) as HTMLElement;
-    setReady(true);
+    setLoadedUrl(templateUrl);
   };
+
+  // iframe có thể load xong trước khi React gắn onLoad (SSR + hydrate)
+  useEffect(() => {
+    const doc = iframeRef.current?.contentDocument;
+    if (doc && doc.readyState === 'complete' && doc.location.href !== 'about:blank') onLoad();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [templateUrl]);
 
   useEffect(() => {
     const doc = iframeRef.current?.contentDocument;
@@ -84,10 +90,11 @@ export function SnapFrame({ html, data, computed, viewport, zoom, handleRef }: P
       <div className={styles.sizer} style={{ width: nativeW * scale, height: nativeH * scale }}>
         <div className={styles.scaled} style={{ width: nativeW, transform: `scale(${scale})` }}>
           <iframe
+            key={templateUrl}
             ref={iframeRef}
             title="Xem trước snap"
             sandbox="allow-same-origin"
-            srcDoc={srcDoc}
+            src={templateUrl}
             onLoad={onLoad}
             width={nativeW}
             height={nativeH}

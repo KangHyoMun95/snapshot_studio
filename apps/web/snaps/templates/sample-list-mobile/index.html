@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <title>Danh sách (Mobile)</title>
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body>
+    <div class="sb">
+      <span data-field="{time}"></span
+      ><span class="r"
+        ><span class="sig"><i></i><i></i><i></i><i></i></span
+        ><span class="bat"><b data-style-width="{battery}%"></b></span
+      ></span>
+    </div>
+    <div class="hd"><span class="back"></span><span data-field="{title}"></span></div>
+    <div class="search" data-if="{showSearch}">Tìm kiếm...</div>
+    <div class="list">
+      <div class="item" data-repeat="{items}">
+        <img class="av" alt="" data-if="{avatar}" data-field-src="{avatar}" />
+        <img class="avf" src="img/avatar.svg" alt="" data-if-not="{avatar}" />
+        <div class="mid">
+          <div class="nm" data-field="{name}"></div>
+          <div class="ds" data-field="{desc}"></div>
+        </div>
+        <div class="rt">
+          <span class="bd" data-field="{status}" data-style-background="{color}"></span>
+          <div class="am" data-field="{amount}" data-format="currency"></div>
+        </div>
+      </div>
+    </div>
+    <div class="tb">
+      <div class="on"><i></i>Đơn hàng</div>
+      <div><i></i>Khách hàng</div>
+      <div><i></i>Báo cáo</div>
+      <div><i></i>Tài khoản</div>
+    </div>
+  </body>
+</html>

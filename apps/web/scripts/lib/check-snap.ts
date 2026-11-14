@@ -1,11 +1,16 @@
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import path from 'node:path';
 import { JSDOM } from 'jsdom';
 import { dataFields } from '../../src/form-builder/derive';
 import { buildZod, buildDefaults } from '../../src/form-builder/derive';
 import type { FormDefinition, LeafField } from '../../src/form-builder/schema';
 import { analyzeExpr, ExprError } from '../../src/renderer/expr';
 import { isFormatKind } from '../../src/renderer/format';
+import { walkFiles } from './load-snaps';
 
 export interface Issue {
+  /** Đường dẫn tương đối trong thư mục template; bỏ trống = index.html */
+  file?: string;
   line?: number;
   message: string;
 }
@@ -24,7 +29,6 @@ type Frame = { kind: 'table'; table: string; cols: Map<string, LeafField> } | { 
 
 const PLACEHOLDER = /\{([^{}]+)\}/g;
 const SINGLE = /^\s*\{([^{}]+)\}\s*$/;
-const EXTERNAL = /^\s*(https?:)?\/\//i;
 
 function buildTree(form: FormDefinition): Map<string, Node> {
   const make = (fields: FormDefinition['fields'], prefix: string): Map<string, Node> => {
@@ -57,7 +61,32 @@ function lookup(tree: Map<string, Node>, segs: string[]): Node | undefined {
   return cur;
 }
 
-export function checkSnap(form: FormDefinition, html: string): CheckResult {
+export interface CheckOptions {
+  /** Thư mục template; có thì kiểm tra tài nguyên tham chiếu tồn tại và quét CSS/JS. */
+  templateDir?: string;
+}
+
+const EXT_URL = /^\s*(https?:)?\/\//i;
+const DATA_OR_FRAGMENT = /^\s*(data:|#|about:|blob:)/i;
+
+/** Lấy mọi `url(...)` và `@import` trong CSS cùng dòng (1-based) của chúng. */
+function cssRefs(css: string): { ref: string; line: number }[] {
+  const out: { ref: string; line: number }[] = [];
+  const re =
+    /url\(\s*(?:'([^']*)'|"([^"]*)"|([^'")\s][^)]*?))\s*\)|@import\s+(?:'([^']*)'|"([^"]*)")/gi;
+  for (let m = re.exec(css); m; m = re.exec(css)) {
+    const ref = m[1] ?? m[2] ?? m[3] ?? m[4] ?? m[5];
+    if (ref) out.push({ ref: ref.trim(), line: css.slice(0, m.index).split('\n').length });
+  }
+  return out;
+}
+
+export function checkSnap(
+  form: FormDefinition,
+  html: string,
+  options: CheckOptions = {},
+): CheckResult {
+  const { templateDir } = options;
   const errors: Issue[] = [];
   const warnings: Issue[] = [];
   const dom = new JSDOM(html, { includeNodeLocations: true });
@@ -72,46 +101,78 @@ export function checkSnap(form: FormDefinition, html: string): CheckResult {
   doc
     .querySelectorAll('script')
     .forEach((s) => errors.push({ line: lineOf(s), message: 'Template không được chứa <script>' }));
-  const externalInCss = (css: string, baseLine: number | undefined) => {
-    const re = /(@import\s+(?:url\(\s*)?['"]?|url\(\s*['"]?)\s*((?:https?:)?\/\/[^'")\s]+)/gi;
-    for (let m = re.exec(css); m; m = re.exec(css)) {
-      const before = css.slice(0, m.index).split('\n').length - 1;
+  /** Kiểm tra một tham chiếu tài nguyên; `fromDir` là thư mục (tương đối template) chứa tệp tham chiếu. */
+  const checkRef = (
+    ref: string,
+    where: string,
+    pos: { file?: string; line?: number },
+    fromDir: string,
+  ) => {
+    if (!ref || DATA_OR_FRAGMENT.test(ref)) return;
+    if (EXT_URL.test(ref)) {
+      errors.push({ ...pos, message: `${where} tham chiếu tài nguyên ngoài: ${ref.slice(0, 60)}` });
+    } else if (ref.startsWith('/') || /^[a-z][a-z0-9+.-]*:/i.test(ref)) {
       errors.push({
-        line: baseLine === undefined ? undefined : baseLine + before,
-        message: `CSS tham chiếu tài nguyên ngoài: ${m[2]}`,
+        ...pos,
+        message: `${where} dùng đường dẫn tuyệt đối, phải là đường dẫn tương đối: ${ref.slice(0, 60)}`,
       });
+    } else if (templateDir) {
+      const clean = ref.split(/[?#]/)[0] as string;
+      const target = path.resolve(templateDir, fromDir, decodeURI(clean));
+      const inside = path.relative(templateDir, target);
+      if (inside.startsWith('..')) {
+        errors.push({ ...pos, message: `${where} trỏ ra ngoài thư mục template: ${ref}` });
+      } else if (!existsSync(target) || !statSync(target).isFile()) {
+        errors.push({ ...pos, message: `${where} trỏ tới tệp không tồn tại: ${ref}` });
+      }
     }
   };
-  doc.querySelectorAll('style').forEach((s) => externalInCss(s.textContent ?? '', lineOf(s)));
+  const checkCss = (css: string, pos: { file?: string; line?: number }, fromDir: string) => {
+    for (const r of cssRefs(css)) {
+      checkRef(
+        r.ref,
+        'CSS',
+        { file: pos.file, line: pos.line === undefined ? r.line : pos.line + r.line - 1 },
+        fromDir,
+      );
+    }
+  };
+  doc
+    .querySelectorAll('style')
+    .forEach((s) => checkCss(s.textContent ?? '', { line: lineOf(s) }, ''));
 
+  const URL_ATTRS = ['src', 'href', 'poster', 'data', 'background', 'xlink:href', 'action'];
   for (const el of Array.from(doc.querySelectorAll('*'))) {
     const line = lineOf(el);
     for (const attr of Array.from(el.attributes)) {
       const n = attr.name;
-      if (n === 'style') externalInCss(attr.value, line);
+      if (n === 'style') checkCss(attr.value, { line }, '');
       if (n.startsWith('data-')) continue;
-      if (
-        ['src', 'href', 'srcset', 'poster', 'action', 'data', 'background', 'xlink:href'].includes(
-          n,
-        )
-      ) {
-        if (EXTERNAL.test(attr.value)) {
-          errors.push({
-            line,
-            message: `<${el.localName} ${n}> tham chiếu URL ngoài: ${attr.value.slice(0, 60)}`,
-          });
-        } else if (
-          ['img', 'link', 'source', 'video', 'audio', 'iframe', 'embed', 'object'].includes(
-            el.localName,
-          ) &&
-          attr.value &&
-          !/^(data:|#)/i.test(attr.value)
-        ) {
-          errors.push({
-            line,
-            message: `<${el.localName} ${n}> phải nhúng sẵn (data:), không dùng đường dẫn tệp: ${attr.value.slice(0, 60)}`,
-          });
+      if (URL_ATTRS.includes(n)) {
+        // <a href> là điều hướng, không phải tài nguyên: chỉ cấm URL ngoài
+        if (el.localName === 'a' || n === 'action') {
+          if (EXT_URL.test(attr.value)) {
+            errors.push({
+              line,
+              message: `<${el.localName} ${n}> tham chiếu URL ngoài: ${attr.value.slice(0, 60)}`,
+            });
+          }
+        } else checkRef(attr.value, `<${el.localName} ${n}>`, { line }, '');
+      } else if (n === 'srcset') {
+        for (const part of attr.value.split(',')) {
+          checkRef(part.trim().split(/\s+/)[0] ?? '', `<${el.localName} srcset>`, { line }, '');
         }
+      }
+    }
+  }
+
+  if (templateDir) {
+    for (const f of walkFiles(templateDir)) {
+      const dir = path.posix.dirname(f) === '.' ? '' : path.posix.dirname(f);
+      if (/\.m?js$/i.test(f)) {
+        errors.push({ file: f, message: 'Template không được chứa file JavaScript' });
+      } else if (/\.css$/i.test(f)) {
+        checkCss(readFileSync(path.join(templateDir, f), 'utf8'), { file: f, line: 1 }, dir);
       }
     }
   }
