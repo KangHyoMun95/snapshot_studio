@@ -9,3 +9,4 @@
 apps/web/src/snaps/registry.generated.ts
 *.md
 !apps/web/snaps/**/*.md
+apps/web/public/snaps

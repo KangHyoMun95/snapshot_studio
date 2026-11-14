@@ -1,17 +1,21 @@
 # Thêm snap mới
 
-Một snap = một cặp file **cùng tên** (`<snap-id>`):
+Một snap = một file form JSON và một **thư mục template** cùng tên (`<snap-id>`):
 
 ```
-apps/web/snaps/forms/<snap-id>.json        khai báo form (Ant Design)
-apps/web/snaps/templates/<snap-id>.html    template HTML tự chứa
+apps/web/snaps/forms/<snap-id>.json          khai báo form (Ant Design)
+apps/web/snaps/templates/<snap-id>/          source HTML tĩnh của snap
+  index.html                                 bắt buộc
+  css/style.css                              CSS (tên và thư mục con tùy ý)
+  img/logo.svg                               ảnh
+  fonts/inter.woff2                          font
 ```
 
 Không cần sửa code TypeScript. Các bước:
 
 1. Tạo `forms/<snap-id>.json` (có `"id": "<snap-id>"`, đúng bằng tên file).
-2. Tạo `templates/<snap-id>.html`.
-3. `pnpm snaps:check` — báo lỗi kèm số dòng.
+2. Tạo thư mục `templates/<snap-id>/` với `index.html` và các tài nguyên.
+3. `pnpm snaps:check` — báo lỗi kèm tên file và số dòng.
 4. `pnpm snaps:gen` (hoặc để `pnpm dev` tự chạy ở chế độ watch) rồi mở `/pc/<snap-id>` (snap `desktop`) hoặc `/mobile/<snap-id>` (snap `mobile`).
 
 Quan hệ form ↔ template là 1-1. Bản mobile và PC của cùng một giao diện là hai snap riêng.
@@ -59,8 +63,10 @@ Giá trị tính toán không đặt trong template mà khai báo ở `computed`
 
 ## Template HTML
 
-- File HTML hoàn chỉnh, **tự chứa**: CSS trong `<style>`, font và ảnh nhúng base64 (`data:`). Không tham chiếu tài nguyên ngoài (`http://`, `https://`, `//`, đường dẫn tệp). Nhúng font: `base64 -w0 font.woff2` rồi dán vào `url(data:font/woff2;base64,...)`.
-- Không có `<script>` (nếu có sẽ bị bỏ khi render và `snaps:check` báo lỗi).
+- `index.html` là một trang HTML tĩnh. CSS, ảnh, font đặt trong thư mục con và tham chiếu bằng **đường dẫn tương đối**: `<link href="css/style.css">`, `<img src="img/logo.svg">`, và trong CSS `url(../fonts/inter.woff2)` (tính từ vị trí file CSS).
+- Không tham chiếu tài nguyên ngoài (`http://`, `https://`, `//`) và không dùng đường dẫn tuyệt đối (`/...`). Tham chiếu ra ngoài thư mục template (`../..`) cũng bị cấm. `data:` URL vẫn dùng được.
+- Không có `<script>` và không có file `.js` (iframe không cho chạy script; `snaps:check` báo lỗi).
+- `snaps:gen` copy thư mục sang `apps/web/public/snaps/<snap-id>/` (gitignore) và sinh `templateUrl` kèm hash nội dung (`?v=...`), nên sửa CSS/ảnh rồi tải lại trang là thấy ngay, không bị cache.
 - Dùng `{path}` để tham chiếu field theo `name` (dot path: `{customer.name}`).
 
 | Attribute                                   | Hành vi                                                                                                                                                                                                        |
@@ -93,11 +99,11 @@ Quy tắc: giá trị luôn được gán dưới dạng text/attribute đã esc
 
 - Đặt kích thước cố định cho `html, body` đúng bằng `viewport` (xem hai snap mẫu).
 - **Tránh CSS counter** (`counter()`) cho nội dung hiển thị: lúc xuất ảnh, pseudo-element với `content: counter(...)` không được giữ nguyên. Hãy dùng `data-field="{$no}"` hoặc số tĩnh.
-- Muốn đổi style theo dữ liệu mà CSS không so sánh được (vd ô được chọn), truyền giá trị qua `data-style---var` / `data-field-data-xyz` rồi dùng `var(--...)` hoặc selector `[data-xyz="..."]` (xem `excel-sheet-pc.html`).
+- Muốn đổi style theo dữ liệu mà CSS không so sánh được (vd ô được chọn), truyền giá trị qua `data-style---var` / `data-field-data-xyz` rồi dùng `var(--...)` hoặc selector `[data-xyz="..."]` (xem `excel-sheet-pc/index.html`).
 
 ## `pnpm snaps:check`
 
 Với mỗi snap, kiểm tra:
 
-- **Lỗi** (exit code 1): form JSON sai schema / id khác tên file / thiếu cặp; `{path}` không có trong form (hoặc không phải cột của table đang `data-repeat`) — kèm số dòng; `data-repeat` không trỏ tới table/select nhiều lựa chọn; `data-format` sai; `computed` sai cú pháp hoặc tham chiếu không tồn tại; có `<script>`; tham chiếu URL ngoài hoặc đường dẫn tệp.
+- **Lỗi** (exit code 1): form JSON sai schema / id khác tên file / thiếu cặp; `{path}` không có trong form (hoặc không phải cột của table đang `data-repeat`) — kèm số dòng; `data-repeat` không trỏ tới table/select nhiều lựa chọn; `data-format` sai; `computed` sai cú pháp hoặc tham chiếu không tồn tại; có `<script>` hoặc file `.js`; URL ngoài hoặc đường dẫn tuyệt đối; tài nguyên tham chiếu (`<link href>`, `<img src>`, `url(...)` trong CSS kể cả `@font-face`) không tồn tại trong thư mục template — kèm tên file và số dòng.
 - **Cảnh báo** (không làm fail): field khai báo nhưng không dùng trong template; văn bản có dạng `{placeholder}` nằm ngoài `data-field`; giá trị mặc định chưa hợp lệ.

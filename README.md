@@ -2,15 +2,15 @@
 
 Chọn một **snap**, nhập dữ liệu ở form bên trái, xem preview bên phải rồi xuất thành ảnh (PNG/JPG/WebP) giả lập ảnh chụp màn hình của một ứng dụng nội bộ trên PC hoặc điện thoại.
 
-Mỗi snap gồm một template HTML tự chứa và một form khai báo bằng JSON (render bằng Ant Design). Thêm snap mới chỉ cần thêm hai file, không viết code React — xem [`apps/web/snaps/README.md`](apps/web/snaps/README.md).
+Mỗi snap gồm một thư mục template HTML (`index.html` + CSS, ảnh, font) và một form khai báo bằng JSON (render bằng Ant Design). Thêm snap mới chỉ cần thêm hai thứ đó, không viết code React — xem [`apps/web/snaps/README.md`](apps/web/snaps/README.md).
 
 ## Cấu trúc
 
 ```
 apps/api        NestJS: auth (JWT cookie), preset, Swagger tại /docs
-apps/web        Next.js + Ant Design: gallery, editor, renderer, xuất ảnh
+apps/web        Next.js + Ant Design: navbar PC/Mobile, editor, renderer, xuất ảnh
   snaps/forms       <snap-id>.json      khai báo form
-  snaps/templates   <snap-id>.html      template HTML tự chứa
+  snaps/templates   <snap-id>/index.html + css/ img/ fonts/   source HTML của snap
 packages/shared @snapshot/shared: zod schema + type dùng chung giữa api và web
 db/             SQL migration cho Flyway (xem db/README.md)
 ```
@@ -43,23 +43,23 @@ Flyway migrate xong (`service_completed_successfully`) thì `api` mới khởi �
 
 ## Lệnh thường dùng
 
-| Lệnh                                         | Tác dụng                                                  |
-| -------------------------------------------- | --------------------------------------------------------- |
-| `pnpm build`                                 | build shared rồi api, web                                 |
-| `pnpm lint` / `pnpm typecheck` / `pnpm test` | kiểm tra chung                                            |
-| `pnpm snaps:gen`                             | sinh `apps/web/src/snaps/registry.generated.ts`           |
-| `pnpm snaps:check`                           | kiểm tra mọi snap (placeholder, `<script>`, URL ngoài...) |
-| `pnpm check`                                 | lint + typecheck + test + snaps:check (dùng trong CI)     |
-| `pnpm db:up / db:migrate / db:info`          | Postgres + Flyway                                         |
-| `pnpm db:reset`                              | **xóa** volume Postgres rồi migrate lại (chỉ dùng ở dev)  |
-| `pnpm db:test:setup`                         | tạo DB `snapshot_test` để chạy e2e của api                |
+| Lệnh                                         | Tác dụng                                                                    |
+| -------------------------------------------- | --------------------------------------------------------------------------- |
+| `pnpm build`                                 | build shared rồi api, web                                                   |
+| `pnpm lint` / `pnpm typecheck` / `pnpm test` | kiểm tra chung                                                              |
+| `pnpm snaps:gen`                             | sinh `src/snaps/registry.generated.ts`, copy template sang `public/snaps/`  |
+| `pnpm snaps:check`                           | kiểm tra mọi snap (placeholder, tài nguyên thiếu, `<script>`, URL ngoài...) |
+| `pnpm check`                                 | lint + typecheck + test + snaps:check (dùng trong CI)                       |
+| `pnpm db:up / db:migrate / db:info`          | Postgres + Flyway                                                           |
+| `pnpm db:reset`                              | **xóa** volume Postgres rồi migrate lại (chỉ dùng ở dev)                    |
+| `pnpm db:test:setup`                         | tạo DB `snapshot_test` để chạy e2e của api                                  |
 
-`registry.generated.ts` **được gitignore**: nó được sinh trước `dev`, `build`, `typecheck`, `test` (script `pre*` của `apps/web`) và trong Dockerfile. Sau khi clone, `pnpm install && pnpm snaps:gen` là đủ.
+`registry.generated.ts` và `public/snaps/` **được gitignore**: nó được sinh trước `dev`, `build`, `typecheck`, `test` (script `pre*` của `apps/web`) và trong Dockerfile. Sau khi clone, `pnpm install && pnpm snaps:gen` là đủ.
 
 ## Kiến trúc ngắn gọn
 
 - **Contract duy nhất**: DTO/schema request–response nằm ở `@snapshot/shared` (zod). Api validate bằng `nestjs-zod`, web dùng lại cùng schema để validate form login/lưu mẫu và parse response. Lỗi validation trả về `fieldErrors` và được map vào đúng ô của form.
 - **Flyway là nơi duy nhất đổi schema DB**; TypeORM `synchronize: false`.
-- **Renderer** (`apps/web/src/renderer`): `bind(doc, data)` thuần, không dùng `innerHTML`; preview là `<iframe srcdoc sandbox="allow-same-origin">` (không script). Khi dữ liệu đổi chỉ thay `<body>` bằng bản gốc đã bind lại — iframe không reload nên không nháy.
+- **Renderer** (`apps/web/src/renderer`): `bind(doc, data)` thuần, không dùng `innerHTML`; preview là `<iframe src="/snaps/<id>/index.html?v=<hash>" sandbox="allow-same-origin">` (không script; cùng origin nên đường dẫn tương đối của template hoạt động). Khi dữ liệu đổi chỉ thay `<body>` bằng bản gốc đã bind lại — iframe không reload nên không nháy.
 - **Form builder** (`apps/web/src/form-builder`): sinh Antd form, `rules`, giá trị mặc định và zod schema từ form JSON. Thêm loại field mới bằng `registerKind` (validate) + `registerControl` (component).
-- **Xuất ảnh**: `html-to-image` chụp `documentElement` trong iframe ở kích thước gốc viewport (không bị ảnh hưởng bởi zoom hiển thị).
+- **Xuất ảnh**: đợi stylesheet, ảnh và font tải xong rồi `html-to-image` chụp `documentElement` trong iframe ở kích thước gốc viewport (không bị ảnh hưởng bởi zoom hiển thị).

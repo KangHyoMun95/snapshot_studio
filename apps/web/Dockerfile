@@ -26,6 +26,8 @@ WORKDIR /app
 # output: 'standalone' + outputFileTracingRoot = root repo nên server.js nằm ở apps/web/
 COPY --from=build /repo/apps/web/.next/standalone ./
 COPY --from=build /repo/apps/web/.next/static ./apps/web/.next/static
+# public/snaps/ (sinh bởi snaps:gen) chứa template HTML/CSS/ảnh/font mà iframe tải qua /snaps/<id>/...
+COPY --from=build /repo/apps/web/public ./apps/web/public
 USER node
 EXPOSE 3000
 CMD ["node", "apps/web/server.js"]

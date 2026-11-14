@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import {
   buildFileName,
@@ -5,6 +6,7 @@ import {
   computeOutputSize,
   formatBytes,
   formatTimestamp,
+  waitForAssets,
 } from './export-image';
 
 describe('formatTimestamp / buildFileName', () => {
@@ -41,5 +43,44 @@ describe('formatBytes', () => {
     expect(formatBytes(512)).toBe('512 B');
     expect(formatBytes(2048)).toBe('2.0 KB');
     expect(formatBytes(3 * 1024 * 1024)).toBe('3.00 MB');
+  });
+});
+
+describe('waitForAssets', () => {
+  const setup = (html: string, fontsReady: () => Promise<void>) => {
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    Object.defineProperty(doc, 'fonts', { value: { ready: fontsReady() } });
+    return doc;
+  };
+
+  it('đợi stylesheet và ảnh load xong rồi mới đợi font', async () => {
+    const order: string[] = [];
+    const doc = setup(
+      '<head><link rel="stylesheet" href="css/style.css"></head><body><img src="img/a.png"></body>',
+      () => {
+        order.push('fonts');
+        return Promise.resolve();
+      },
+    );
+    const link = doc.querySelector('link') as HTMLLinkElement;
+    const img = doc.querySelector('img') as HTMLImageElement;
+    let done = false;
+    const p = waitForAssets(doc.documentElement).then(() => (done = true));
+    await Promise.resolve();
+    expect(done).toBe(false);
+    order.push('css');
+    link.dispatchEvent(new Event('load'));
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(done).toBe(false);
+    order.push('img');
+    img.dispatchEvent(new Event('error')); // ảnh lỗi cũng không treo việc xuất
+    await p;
+    expect(done).toBe(true);
+  });
+
+  it('không có tài nguyên nào -> xong ngay', async () => {
+    const doc = setup('<body><p>x</p></body>', () => Promise.resolve());
+    await expect(waitForAssets(doc.documentElement)).resolves.toBeUndefined();
   });
 });

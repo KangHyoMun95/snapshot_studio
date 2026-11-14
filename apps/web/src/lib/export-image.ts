@@ -66,20 +66,20 @@ export function formatBytes(bytes: number): string {
 
 /* ------------------------------ phần dùng DOM ------------------------------ */
 
-/** Đợi font và mọi <img> trong node tải xong trước khi chụp. */
+const whenSettled = (el: Element): Promise<void> =>
+  new Promise<void>((resolve) => {
+    el.addEventListener('load', () => resolve(), { once: true });
+    el.addEventListener('error', () => resolve(), { once: true });
+  });
+
+/** Đợi stylesheet, mọi <img> và font trong node tải xong trước khi chụp. */
 export async function waitForAssets(node: HTMLElement): Promise<void> {
-  await node.ownerDocument.fonts.ready;
+  const links = Array.from(node.querySelectorAll<HTMLLinkElement>('link[rel~="stylesheet"]'));
+  await Promise.all(links.map((l) => (l.sheet ? Promise.resolve() : whenSettled(l))));
   const images = Array.from(node.querySelectorAll('img'));
-  await Promise.all(
-    images.map((img) =>
-      img.complete
-        ? Promise.resolve()
-        : new Promise<void>((resolve) => {
-            img.addEventListener('load', () => resolve(), { once: true });
-            img.addEventListener('error', () => resolve(), { once: true });
-          }),
-    ),
-  );
+  await Promise.all(images.map((img) => (img.complete ? Promise.resolve() : whenSettled(img))));
+  // font chỉ được tải khi có chữ dùng tới nó: đợi sau khi stylesheet và ảnh đã xong
+  await node.ownerDocument.fonts.ready;
 }
 
 function canvasToBlob(canvas: HTMLCanvasElement, mime: string, quality: number): Promise<Blob> {
