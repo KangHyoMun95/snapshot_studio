@@ -139,6 +139,25 @@ describe('checkSnap', () => {
   });
 });
 
+describe('checkSnap — menu', () => {
+  it('icon không tồn tại -> cảnh báo, icon hợp lệ -> không', () => {
+    const bad = checkSnap({ ...form, menu: { icon: 'KhongCoOutlined' } }, GOOD);
+    expect(bad.errors).toEqual([]);
+    expect(bad.warnings.map((w) => w.message).join()).toContain('KhongCoOutlined');
+    const ok = checkSnap({ ...form, menu: { icon: 'TableOutlined', path: ['A'] } }, GOOD);
+    expect(ok.warnings.map((w) => w.message).join()).not.toContain('menu.icon');
+  });
+
+  it('schema: path không được chứa chuỗi rỗng, không nhận khóa lạ', () => {
+    const base = { ...form };
+    expect(formDefinitionSchema.safeParse({ ...base, menu: { path: [' '] } }).success).toBe(false);
+    expect(formDefinitionSchema.safeParse({ ...base, menu: { foo: 1 } }).success).toBe(false);
+    expect(
+      formDefinitionSchema.safeParse({ ...base, menu: { path: ['A'], order: 3 } }).success,
+    ).toBe(true);
+  });
+});
+
 describe('checkSnap — thư mục template', () => {
   const tpl = (files: Record<string, string>) => {
     const dir = mkdtempSync(path.join(os.tmpdir(), 'tpl-'));

@@ -10,6 +10,7 @@ export const SNAPS_DIR = path.join(WEB_ROOT, 'snaps');
 export const FORMS_DIR = path.join(SNAPS_DIR, 'forms');
 export const TEMPLATES_DIR = path.join(SNAPS_DIR, 'templates');
 export const PUBLIC_SNAPS_DIR = path.join(WEB_ROOT, 'public/snaps');
+export const ICONS_FILE = path.join(WEB_ROOT, 'src/snaps/icons.generated.ts');
 export const REGISTRY_FILE = path.join(WEB_ROOT, 'src/snaps/registry.generated.ts');
 
 export interface LoadedSnap {

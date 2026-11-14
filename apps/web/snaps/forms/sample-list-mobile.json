@@ -132,5 +132,9 @@
         }
       ]
     }
-  ]
+  ],
+  "menu": {
+    "order": 10,
+    "icon": "UnorderedListOutlined"
+  }
 }

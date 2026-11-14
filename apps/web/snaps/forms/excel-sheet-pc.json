@@ -164,5 +164,10 @@
       "name": "rowCount",
       "expr": "count(rows)"
     }
-  ]
+  ],
+  "menu": {
+    "path": ["Kế toán", "Báo cáo"],
+    "order": 10,
+    "icon": "TableOutlined"
+  }
 }

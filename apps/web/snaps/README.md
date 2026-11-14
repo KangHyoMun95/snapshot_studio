@@ -35,8 +35,21 @@ Quan hệ form ↔ template là 1-1. Bản mobile và PC của cùng một giao 
 }
 ```
 
-- `device`: `desktop` | `mobile`. `viewport.height` có thể là `"auto"` khi chiều cao theo nội dung.
+- `device`: `desktop` | `mobile` — snap nằm dưới nhóm PC hoặc Mobile của menu bên trái. `viewport.height` có thể là `"auto"` khi chiều cao theo nội dung.
 - Tăng `version` khi đổi cấu trúc dữ liệu; mẫu đã lưu ở version khác sẽ được kiểm tra lại với form hiện tại (hỏng thì báo và dùng mặc định).
+
+### Vị trí trong menu (`menu`, tùy chọn)
+
+```json
+"menu": { "path": ["Kế toán", "Báo cáo"], "order": 10, "icon": "TableOutlined" }
+```
+
+Snap được chọn trực tiếp trong menu của Sider: `PC` / `Mobile` là menu cha, bên trong là các snap theo `device`. Không cần sửa code: thêm form JSON + thư mục template là snap tự xuất hiện (cây menu được `snaps:gen` sinh vào `registry.generated.ts`).
+
+- `path`: các nhóm cha (SubMenu) nằm giữa PC/Mobile và snap, tối đa 5 cấp. Bỏ trống thì snap nằm thẳng dưới PC/Mobile. Nhóm **cùng tên ở cùng cấp** được gộp thành một.
+- `order`: thứ tự trong cùng cấp, nhỏ trước (mặc định 0); cùng `order` thì theo tên. Thứ tự của một nhóm là `order` nhỏ nhất của các snap bên trong.
+- `icon`: tên icon trong `@ant-design/icons` (vd `TableOutlined`). Tên không hợp lệ thì bỏ qua icon và `snaps:check` báo cảnh báo.
+- `/pc` và `/mobile` chuyển tới snap đầu tiên theo thứ tự menu; nhóm chưa có snap thì hiện "Chưa có snap nào".
 
 ### Loại field
 
@@ -106,4 +119,4 @@ Quy tắc: giá trị luôn được gán dưới dạng text/attribute đã esc
 Với mỗi snap, kiểm tra:
 
 - **Lỗi** (exit code 1): form JSON sai schema / id khác tên file / thiếu cặp; `{path}` không có trong form (hoặc không phải cột của table đang `data-repeat`) — kèm số dòng; `data-repeat` không trỏ tới table/select nhiều lựa chọn; `data-format` sai; `computed` sai cú pháp hoặc tham chiếu không tồn tại; có `<script>` hoặc file `.js`; URL ngoài hoặc đường dẫn tuyệt đối; tài nguyên tham chiếu (`<link href>`, `<img src>`, `url(...)` trong CSS kể cả `@font-face`) không tồn tại trong thư mục template — kèm tên file và số dòng.
-- **Cảnh báo** (không làm fail): field khai báo nhưng không dùng trong template; văn bản có dạng `{placeholder}` nằm ngoài `data-field`; giá trị mặc định chưa hợp lệ.
+- **Cảnh báo** (không làm fail): `menu.icon` không phải icon của Ant Design; field khai báo nhưng không dùng trong template; văn bản có dạng `{placeholder}` nằm ngoài `data-field`; giá trị mặc định chưa hợp lệ.

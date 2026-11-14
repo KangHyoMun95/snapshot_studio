@@ -182,6 +182,18 @@ export const computedSchema = z
   .strict();
 export type ComputedDef = z.infer<typeof computedSchema>;
 
+/** Vị trí của snap trong menu: `path` là các nhóm cha nằm giữa PC/Mobile và snap. */
+export const menuSchema = z
+  .object({
+    path: z.array(z.string().trim().min(1, 'Tên nhóm không được rỗng')).max(5).optional(),
+    /** Thứ tự trong cùng cấp (nhỏ trước), mặc định 0; cùng order thì theo tên. */
+    order: z.number().finite().optional(),
+    /** Tên icon trong @ant-design/icons, vd "TableOutlined". */
+    icon: z.string().min(1).optional(),
+  })
+  .strict();
+export type MenuDef = z.infer<typeof menuSchema>;
+
 export const formDefinitionSchema = z
   .object({
     id: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, 'id chỉ gồm chữ thường, số và dấu "-"'),
@@ -196,6 +208,7 @@ export const formDefinitionSchema = z
     version: z.number().int().min(1),
     fields: z.array(fieldSchema).min(1),
     computed: z.array(computedSchema).optional(),
+    menu: menuSchema.optional(),
   })
   .strict()
   .superRefine((def, ctx) => {

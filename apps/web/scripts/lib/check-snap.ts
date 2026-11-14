@@ -6,6 +6,7 @@ import { buildZod, buildDefaults } from '../../src/form-builder/derive';
 import type { FormDefinition, LeafField } from '../../src/form-builder/schema';
 import { analyzeExpr, ExprError } from '../../src/renderer/expr';
 import { isFormatKind } from '../../src/renderer/format';
+import { isValidIconName } from './icons';
 import { walkFiles } from './load-snaps';
 
 export interface Issue {
@@ -357,6 +358,11 @@ export function checkSnap(
   for (const u of unused)
     warnings.push({ message: `Field "${u}" khai báo trong form nhưng không dùng trong template` });
 
+  if (form.menu?.icon && !isValidIconName(form.menu.icon)) {
+    warnings.push({
+      message: `menu.icon "${form.menu.icon}" không phải icon của @ant-design/icons, sẽ bị bỏ qua`,
+    });
+  }
   const defaults = buildZod(form.fields).safeParse(buildDefaults(form.fields));
   if (!defaults.success) {
     for (const i of defaults.error.issues) {

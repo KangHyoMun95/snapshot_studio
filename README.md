@@ -8,7 +8,7 @@ Mỗi snap gồm một thư mục template HTML (`index.html` + CSS, ảnh, font
 
 ```
 apps/api        NestJS: auth (JWT cookie), preset, Swagger tại /docs
-apps/web        Next.js + Ant Design: side menu PC/Mobile, editor, renderer, xuất ảnh
+apps/web        Next.js + Ant Design: side menu chọn snap theo cây PC/Mobile, editor, renderer, xuất ảnh
   snaps/forms       <snap-id>.json      khai báo form
   snaps/templates   <snap-id>/index.html + css/ img/ fonts/   source HTML của snap
 packages/shared @snapshot/shared: zod schema + type dùng chung giữa api và web

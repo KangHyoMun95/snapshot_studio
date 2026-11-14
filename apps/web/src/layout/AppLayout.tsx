@@ -1,12 +1,16 @@
 'use client';
 
-import { Breadcrumb, Grid, Layout, Menu, theme } from 'antd';
+import { Breadcrumb, Grid, Layout, Menu, type MenuProps, theme } from 'antd';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import { UserMenu } from '@/components/UserMenu';
-import { getSnap } from '@/snaps';
-import { activeMenuKey, MENU_ITEMS } from './menu';
+import { menuIcons } from '@/snaps/icons.generated';
+import { menuTree, type MenuNode } from '@/snaps';
+import { findSnapPath } from '@/snaps/menu-tree';
+import { groupOfPath, MENU_ITEMS, snapIdOfPath, type MenuConfig } from './menu';
+
+type Item = Required<MenuProps>['items'][number];
 
 const COLLAPSED_KEY = 'snapshot-studio:sider-collapsed';
 
@@ -27,24 +31,53 @@ function writeCollapsed(value: boolean): void {
   }
 }
 
-/** Breadcrumb từ pathname: `/pc` -> [PC]; `/pc/<snapId>` -> [PC, <tên snap>]. */
-function useBreadcrumb(pathname: string) {
-  return useMemo(() => {
-    const group = MENU_ITEMS.find((m) => pathname === m.path || pathname.startsWith(`${m.path}/`));
-    if (!group) return [];
-    const items: { title: ReactNode }[] = [{ title: <Link href={group.path}>{group.label}</Link> }];
-    const snapId = pathname.slice(group.path.length + 1).split('/')[0];
-    const snap = snapId ? getSnap(snapId) : undefined;
-    if (snap) items.push({ title: snap.form.name });
-    return items;
-  }, [pathname]);
+const iconOf = (name?: string): ReactNode => {
+  const Icon = name ? menuIcons[name] : undefined;
+  return Icon ? <Icon /> : undefined;
+};
+
+const toItems = (nodes: MenuNode[], base: string): Item[] =>
+  nodes.map((n) =>
+    n.kind === 'group'
+      ? { key: n.key, label: n.label, children: toItems(n.children, base) }
+      : {
+          key: n.key,
+          icon: iconOf(n.icon),
+          label: <Link href={`${base}/${n.snapId}`}>{n.label}</Link>,
+        },
+  );
+
+/** Item gốc PC/Mobile: SubMenu chứa cây snap; nhóm chưa có snap thì là một item dẫn tới trang "chưa có snap". */
+function rootItem(m: MenuConfig): Item {
+  const nodes = menuTree[m.device];
+  return nodes.length
+    ? { key: groupKey(m), icon: m.icon, label: m.label, children: toItems(nodes, m.path) }
+    : { key: groupKey(m), icon: m.icon, label: <Link href={m.path}>{m.label}</Link> };
 }
 
-/** Khung chung của các trang đã đăng nhập: Sider (logo + menu PC/Mobile), Header (breadcrumb, user), Content. */
+const groupKey = (m: MenuConfig) => `root:${m.key}`;
+
+/** Các key SubMenu cha cần mở để thấy snap `snapId` của nhóm `group`. */
+function ancestorKeys(group: MenuConfig | undefined, snapId: string | undefined): string[] {
+  if (!group) return [];
+  const path = snapId ? findSnapPath(menuTree[group.device], snapId) : undefined;
+  return [groupKey(group), ...(path ?? []).slice(0, -1).map((n) => n.key)];
+}
+
+/** Breadcrumb theo đường dẫn menu: PC / Kế toán / Báo cáo / Tên snap. */
+function breadcrumbItems(group: MenuConfig | undefined, snapId: string | undefined) {
+  if (!group) return [];
+  const items: { title: ReactNode }[] = [{ title: <Link href={group.path}>{group.label}</Link> }];
+  const path = snapId ? findSnapPath(menuTree[group.device], snapId) : undefined;
+  for (const n of path ?? []) items.push({ title: n.label });
+  return items;
+}
+
+/** Khung chung của các trang đã đăng nhập: Sider (logo, menu snap, nút thu gọn), Header, Content. */
 export function AppLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const active = activeMenuKey(pathname);
-  const breadcrumb = useBreadcrumb(pathname);
+  const group = groupOfPath(pathname);
+  const snapId = snapIdOfPath(pathname);
   const screens = Grid.useBreakpoint();
   const { token } = theme.useToken();
 
@@ -55,10 +88,29 @@ export function AppLayout({ children }: { children: ReactNode }) {
     if (saved !== null) setCollapsed(saved);
   }, []);
 
+  // Vào thẳng URL / reload: mở sẵn các SubMenu cha. Đổi snap chỉ *thêm* cha của snap mới,
+  // không đóng những SubMenu người dùng tự mở.
+  const [openKeys, setOpenKeys] = useState<string[]>(() => ancestorKeys(group, snapId));
+  useEffect(() => {
+    const need = ancestorKeys(group, snapId);
+    setOpenKeys((prev) =>
+      need.every((k) => prev.includes(k)) ? prev : [...new Set([...prev, ...need])],
+    );
+  }, [group, snapId]);
+
+  const items = useMemo(() => MENU_ITEMS.map(rootItem), []);
+  const selected = snapId && group && findSnapPath(menuTree[group.device], snapId);
+  const selectedKeys = selected
+    ? [selected[selected.length - 1]?.key as string]
+    : group && !menuTree[group.device].length
+      ? [groupKey(group)]
+      : [];
+
   return (
     <Layout style={{ height: '100vh' }}>
       <Layout.Sider
         collapsible
+        width={260}
         collapsed={collapsed}
         breakpoint="lg"
         collapsedWidth={screens.sm === false ? 0 : 80}
@@ -71,31 +123,35 @@ export function AppLayout({ children }: { children: ReactNode }) {
           if (type === 'clickTrigger') writeCollapsed(value);
         }}
       >
-        <div
-          style={{
-            height: 64,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            color: '#fff',
-            fontWeight: 600,
-            fontSize: 18,
-            whiteSpace: 'nowrap',
-            overflow: 'hidden',
-          }}
-        >
-          {collapsed ? 'SS' : 'Snapshot Studio'}
+        {/* nút thu gọn của Antd cố định ở đáy (48px): chừa chỗ để menu dài chỉ scroll trong vùng giữa */}
+        <div style={{ height: 'calc(100% - 48px)', display: 'flex', flexDirection: 'column' }}>
+          <div
+            style={{
+              flex: 'none',
+              height: 64,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: '#fff',
+              fontWeight: 600,
+              fontSize: 18,
+              whiteSpace: 'nowrap',
+              overflow: 'hidden',
+            }}
+          >
+            {collapsed ? 'SS' : 'Snapshot Studio'}
+          </div>
+          <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', overflowX: 'hidden' }}>
+            <Menu
+              theme="dark"
+              mode="inline"
+              items={items}
+              selectedKeys={selectedKeys}
+              openKeys={collapsed ? undefined : openKeys}
+              onOpenChange={setOpenKeys}
+            />
+          </div>
         </div>
-        <Menu
-          theme="dark"
-          mode="inline"
-          selectedKeys={active ? [active] : []}
-          items={MENU_ITEMS.map((m) => ({
-            key: m.key,
-            icon: m.icon,
-            label: <Link href={m.path}>{m.label}</Link>,
-          }))}
-        />
       </Layout.Sider>
       <Layout style={{ minWidth: 0 }}>
         <Layout.Header
@@ -109,7 +165,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
             borderBottom: `1px solid ${token.colorBorderSecondary}`,
           }}
         >
-          <Breadcrumb items={breadcrumb} />
+          <Breadcrumb items={breadcrumbItems(group, snapId)} />
           <UserMenu />
         </Layout.Header>
         <Layout.Content style={{ minHeight: 0, overflow: 'auto' }}>{children}</Layout.Content>
