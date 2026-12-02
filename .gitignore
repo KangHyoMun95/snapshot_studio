@@ -12,3 +12,4 @@ coverage
 apps/web/src/snaps/registry.generated.ts
 apps/web/src/snaps/icons.generated.ts
 apps/web/public/snaps/
+apps/tool-image
