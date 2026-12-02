@@ -1,0 +1,18 @@
+# Đã test với: Python 3.13, torch 2.15, torchvision 0.29, easyocr 1.7.2, opencv 5.0, numpy 2.5, pillow 12.3
+#
+# Cài:
+#   pip install -r requirements.txt
+#   pip install --no-deps simple-lama-inpainting==0.1.2
+#
+# simple-lama-inpainting phải cài riêng với --no-deps vì nó pin numpy<2, pillow<10, opencv<5
+# (pin quá cũ, nhưng chạy bình thường với bản mới). requirements.txt không hỗ trợ --no-deps cho từng dòng.
+#
+# Chỉ có CPU? Cài torch bản CPU cho nhẹ (~200MB thay vì vài GB CUDA) TRƯỚC khi chạy lệnh trên:
+#   pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+
+torch>=2.2
+torchvision>=0.17
+easyocr>=1.7.2
+opencv-python>=4.8
+numpy>=1.24
+pillow>=9.5
