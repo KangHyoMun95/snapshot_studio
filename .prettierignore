@@ -4,3 +4,7 @@ dist
 coverage
 pnpm-lock.yaml
 db/migrations
+
+**/.venv/
+apps/image-studio-api/data/
+.pytest_cache/
