@@ -117,6 +117,20 @@ The OpenCV methods need nothing extra. **LaMa** needs the `[sam]` extra
 run needs network access. The hidden background is an estimate; see
 `docs/decisions/0006-reconstruction-providers.md` for what each method is good at.
 
+## Typography (M6)
+
+Open an image and choose **Kiểu chữ**. Pick a text region and one of its text masks (create
+them in **Mặt nạ chữ**), check the text (one line of text per line of text in the image) and
+press **Phân tích kiểu chữ**. You get a ranked list of fonts installed on this machine with a
+similarity score and preview, and estimates for colour, size, spacing, alignment, rotation,
+outline and shadow, each marked _Đo được_ / _Ước đoán_ / _Ứng viên_. Edit any value or press
+**Dùng font này**; edited values are marked _Bạn đã xác nhận_ and the estimate is kept
+(**Về ước đoán** restores it). The preview draws the text with the current values over the
+source. Nothing is downloaded: only fonts on this machine are used. Add other directories
+with `IMAGE_STUDIO_FONT_DIRS` (JSON list); fonts uploaded through the API (`POST /api/v1/fonts`)
+are stored in `<IMAGE_STUDIO_DATA_DIR>/fonts` and you are responsible for their license. See
+`docs/decisions/0007-typography-analysis.md`.
+
 ## Troubleshooting
 
 If the frontend reports a connection error, run the health request above

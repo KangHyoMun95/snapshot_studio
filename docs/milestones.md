@@ -8,7 +8,8 @@
 | [M3 — Segmentation](../prompts/M3.md)         | Implemented |
 | [M4 — Text masks](../prompts/M4.md)           | Implemented |
 | [M5 — Text removal](../prompts/M5.md)         | Implemented |
-| M6 and later                                  | Not started |
+| [M6 — Typography](../prompts/M6.md)           | Implemented |
+| M7 and later                                  | Not started |
 
 **M0** provides the workspace shell, health endpoint, environment
 configuration, and smoke tests.
@@ -49,3 +50,11 @@ the mask stay identical to the source, asynchronous runs with full provenance, a
 endpoint, and a removal screen with before/after and split views. See
 [ADR 0006](decisions/0006-reconstruction-providers.md): no method wins on every background,
 results are estimates, and ShiftMap and LaMa are slow on large regions.
+
+**M6** adds typography and visual style analysis: local font discovery with metadata and
+license text (nothing is downloaded), measurement of rotation, colours, outline, shadow,
+lines and baselines from an M4 text mask, a ranked list of font candidates, estimates kept
+apart from user overrides with per-property status, confidence and evidence, and an
+inspector with source / rendered comparison. See
+[ADR 0007](decisions/0007-typography-analysis.md): fonts are ranked by shape similarity
+among installed fonts, not identified.

@@ -7,7 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
-from .api import assets, health, ocr, projects, reconstruction, segmentation, text_masks
+from .api import assets, health, ocr, projects, reconstruction, segmentation, text_masks, typography
 from .core.config import Settings
 from .core.errors import AppError
 from .providers.ocr.base import OcrProvider
@@ -25,7 +25,9 @@ from .providers.segmentation import mobile_sam
 from .providers.segmentation.base import SegmentationProvider
 from .providers.segmentation.holder import SegmentationProviderHolder, holder_for_provider
 from .services.ocr_service import recover_interrupted_runs
+from .services.font_catalog import FontCatalog
 from .services.reconstruction_service import recover_interrupted_reconstruction_runs
+from .services.typography_service import recover_interrupted_typography_analyses
 from .services.segmentation_service import recover_interrupted_segmentation_runs
 from .storage.database import initialize_database
 
@@ -63,6 +65,7 @@ def create_app(
     ocr_provider: OcrProvider | None = None,
     segmentation_provider: SegmentationProvider | None = None,
     reconstruction_providers: list[ReconstructionProvider] | None = None,
+    font_catalog: FontCatalog | None = None,
 ) -> FastAPI:
     """Build the app. The provider arguments replace the configured engines (used by tests)."""
     settings = settings or Settings()
@@ -73,10 +76,12 @@ def create_app(
         recover_interrupted_runs(settings)
         recover_interrupted_segmentation_runs(settings)
         recover_interrupted_reconstruction_runs(settings)
+        recover_interrupted_typography_analyses(settings)
         yield
 
     app = FastAPI(title="Image Studio API", version="0.1.0", lifespan=lifespan)
     app.state.settings = settings
+    app.state.font_catalog = font_catalog or FontCatalog(settings)
     app.state.ocr_holder = (
         holder_for(ocr_provider)
         if ocr_provider is not None
@@ -140,4 +145,5 @@ def create_app(
     app.include_router(segmentation.router, prefix="/api/v1")
     app.include_router(text_masks.router, prefix="/api/v1")
     app.include_router(reconstruction.router, prefix="/api/v1")
+    app.include_router(typography.router, prefix="/api/v1")
     return app

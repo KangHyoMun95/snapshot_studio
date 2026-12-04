@@ -209,12 +209,52 @@ _MIGRATION_5 = (
     "CREATE INDEX idx_reconstruction_runs_group ON reconstruction_runs(group_id)",
 )
 
+_MIGRATION_6 = (
+    """
+    CREATE TABLE typography_analyses (
+        id TEXT PRIMARY KEY,
+        project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+        source_asset_id TEXT NOT NULL REFERENCES assets(id) ON DELETE CASCADE,
+        text_region_id TEXT REFERENCES text_regions(id) ON DELETE SET NULL,
+        mask_asset_id TEXT REFERENCES assets(id) ON DELETE SET NULL,
+        text TEXT NOT NULL,
+        status TEXT NOT NULL CHECK (status IN ('queued', 'running', 'succeeded', 'failed')),
+        analysis_version INTEGER NOT NULL,
+        config_json TEXT NOT NULL,
+        properties_json TEXT NOT NULL DEFAULT '{}',
+        candidates_json TEXT NOT NULL DEFAULT '[]',
+        observations_json TEXT NOT NULL DEFAULT '{}',
+        provider_metadata_json TEXT NOT NULL DEFAULT '{}',
+        overrides_json TEXT NOT NULL DEFAULT '{}',
+        confirmed_at TEXT,
+        created_at TEXT NOT NULL,
+        started_at TEXT,
+        finished_at TEXT,
+        duration_ms INTEGER,
+        error_code TEXT,
+        error_message TEXT
+    )
+    """,
+    "CREATE INDEX idx_typography_asset ON typography_analyses(source_asset_id, created_at)",
+    "CREATE INDEX idx_typography_region ON typography_analyses(text_region_id)",
+    """
+    CREATE TABLE user_fonts (
+        font_id TEXT PRIMARY KEY,
+        sha256 TEXT NOT NULL UNIQUE,
+        original_filename TEXT NOT NULL,
+        license_note TEXT,
+        created_at TEXT NOT NULL
+    )
+    """,
+)
+
 MIGRATIONS: tuple[tuple[str, ...], ...] = (
     _MIGRATION_1,
     _MIGRATION_2,
     _MIGRATION_3,
     _MIGRATION_4,
     _MIGRATION_5,
+    _MIGRATION_6,
 )
 SCHEMA_VERSION = len(MIGRATIONS)
 

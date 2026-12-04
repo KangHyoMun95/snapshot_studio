@@ -139,8 +139,8 @@ export function OcrReviewPage({ projectId, assetId }: { projectId: string; asset
           <ErrorMessage message={actionError} />
         </div>
       )}
-      <div className="grid gap-4 lg:grid-cols-[1fr_24rem]">
-        <div className="h-[70vh] min-h-96 overflow-hidden rounded-lg border border-border bg-white">
+      <div className="grid gap-4 lg:grid-cols-[1fr_24rem] lg:items-start">
+        <div className="h-[70vh] min-h-96 overflow-hidden rounded-lg border border-border bg-white lg:sticky lg:top-4">
           <ImageCanvas
             imageUrl={assetContentUrl(image)}
             imageSize={{ width: image.width, height: image.height }}
@@ -155,7 +155,7 @@ export function OcrReviewPage({ projectId, assetId }: { projectId: string; asset
         </div>
         <aside
           aria-label="Kết quả OCR"
-          className="grid content-start gap-5 rounded-lg border border-border bg-white p-4"
+          className="grid grid-cols-[minmax(0,1fr)] content-start gap-5 rounded-lg border border-border bg-white p-4 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto"
         >
           {runs.state.status === 'error' ? (
             <ErrorMessage message={errorMessage(runs.state.error)} onRetry={runs.reload} />

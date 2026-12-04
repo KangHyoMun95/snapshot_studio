@@ -432,8 +432,8 @@ export function TextMaskPage({ projectId, assetId }: { projectId: string; assetI
           <ErrorMessage message={error} />
         </div>
       )}
-      <div className="grid gap-4 lg:grid-cols-[1fr_24rem]">
-        <div className="h-[70vh] min-h-96 overflow-hidden rounded-lg border border-border bg-white">
+      <div className="grid gap-4 lg:grid-cols-[1fr_24rem] lg:items-start">
+        <div className="h-[70vh] min-h-96 overflow-hidden rounded-lg border border-border bg-white lg:sticky lg:top-4">
           <TextMaskCanvas
             imageUrl={assetContentUrl(image)}
             imageSize={{ width: image.width, height: image.height }}
@@ -461,7 +461,7 @@ export function TextMaskPage({ projectId, assetId }: { projectId: string; assetI
 
         <aside
           aria-label="Công cụ mặt nạ chữ"
-          className="grid content-start gap-5 rounded-lg border border-border bg-white p-4"
+          className="grid grid-cols-[minmax(0,1fr)] content-start gap-5 rounded-lg border border-border bg-white p-4 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto"
         >
           <section aria-labelledby="region-title" className="grid gap-2">
             <h3 id="region-title" className="text-sm font-semibold">

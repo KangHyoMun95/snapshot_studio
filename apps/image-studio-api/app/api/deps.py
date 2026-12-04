@@ -12,7 +12,9 @@ from app.services.ocr_service import OcrService
 from app.services.segmentation_service import SegmentationService
 from app.providers.reconstruction.registry import ReconstructionRegistry
 from app.services.reconstruction_service import ReconstructionService
+from app.services.font_catalog import FontCatalog
 from app.services.text_mask_service import TextMaskService
+from app.services.typography_service import TypographyService
 from app.services.project_service import ProjectService
 from app.storage import database
 from app.storage.filesystem import FileStorage
@@ -118,3 +120,23 @@ def get_reconstruction_service(
 
 ReconServiceDep = Annotated[ReconstructionService, Depends(get_reconstruction_service)]
 ReconRegistryDep = Annotated[ReconstructionRegistry, Depends(get_reconstruction_registry)]
+
+
+def get_font_catalog(request: Request) -> FontCatalog:
+    catalog: FontCatalog = request.app.state.font_catalog
+    return catalog
+
+
+FontCatalogDep = Annotated[FontCatalog, Depends(get_font_catalog)]
+
+
+def get_typography_service(
+    connection: Annotated[sqlite3.Connection, Depends(get_connection)],
+    storage: Annotated[FileStorage, Depends(get_storage)],
+    catalog: Annotated[FontCatalog, Depends(get_font_catalog)],
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> TypographyService:
+    return TypographyService(connection, storage, catalog, settings)
+
+
+TypographyServiceDep = Annotated[TypographyService, Depends(get_typography_service)]
