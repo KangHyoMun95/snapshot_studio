@@ -21,6 +21,9 @@ class Settings(BaseSettings):
     max_upload_bytes: int = Field(default=25 * 1024 * 1024, gt=0)
     max_image_pixels: int = Field(default=64_000_000, gt=0)
     max_image_side: int = Field(default=16_384, gt=0)
+    # Model weights downloaded on first use (see docs/decisions/0004). Relative paths
+    # resolve against the working directory; defaults to <data_dir>/models.
+    models_dir: Path | None = None
 
     @field_validator("cors_origins")
     @classmethod
@@ -49,3 +52,7 @@ class Settings(BaseSettings):
     @property
     def database_path(self) -> Path:
         return self.data_dir / "image-studio.sqlite3"
+
+    @property
+    def resolved_models_dir(self) -> Path:
+        return self.models_dir if self.models_dir is not None else self.data_dir / "models"

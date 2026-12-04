@@ -67,6 +67,17 @@ const MESSAGES: Record<string, string> = {
   invalid_text: 'Văn bản không hợp lệ (không được để trống, tối đa 5000 ký tự).',
   invalid_polygon: 'Hình học vùng chữ không hợp lệ.',
   polygon_out_of_bounds: 'Các điểm của vùng chữ phải nằm trong ảnh.',
+  prompt_required: 'Hãy thêm ít nhất một điểm hoặc một hộp bao.',
+  prompt_unsupported: 'Provider không hỗ trợ loại prompt này.',
+  prompt_out_of_bounds: 'Prompt phải nằm trong ảnh.',
+  invalid_prompt: 'Prompt không hợp lệ.',
+  too_many_points: 'Quá nhiều điểm prompt.',
+  segmentation_run_not_found: 'Không tìm thấy lượt tách nền.',
+  mask_not_found: 'Không tìm thấy mask.',
+  mask_wrong_size: 'Kích thước mask không khớp với ảnh.',
+  mask_not_binary: 'Mask chỉ được chứa giá trị 0 và 255.',
+  mask_size_mismatch: 'Mask không còn khớp với kích thước ảnh gốc.',
+  invalid_source_asset: 'Không thể tách nền trên một mask.',
 };
 
 export function errorMessage(error: unknown): string {

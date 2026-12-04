@@ -96,7 +96,63 @@ _MIGRATION_2 = (
     "CREATE INDEX idx_text_regions_run ON text_regions(run_id, reading_order)",
 )
 
-MIGRATIONS: tuple[tuple[str, ...], ...] = (_MIGRATION_1, _MIGRATION_2)
+_MIGRATION_3 = (
+    """
+    CREATE TABLE segmentation_runs (
+        id TEXT PRIMARY KEY,
+        project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+        source_asset_id TEXT NOT NULL REFERENCES assets(id) ON DELETE CASCADE,
+        provider TEXT NOT NULL,
+        model_id TEXT,
+        prompts_json TEXT NOT NULL,
+        config_json TEXT NOT NULL,
+        status TEXT NOT NULL CHECK (status IN ('queued', 'running', 'succeeded', 'failed')),
+        image_width INTEGER,
+        image_height INTEGER,
+        created_at TEXT NOT NULL,
+        started_at TEXT,
+        finished_at TEXT,
+        duration_ms INTEGER,
+        error_code TEXT,
+        error_message TEXT,
+        provider_metadata_json TEXT NOT NULL DEFAULT '{}'
+    )
+    """,
+    "CREATE INDEX idx_segmentation_runs_asset ON segmentation_runs(source_asset_id, created_at)",
+    """
+    CREATE TABLE masks (
+        asset_id TEXT PRIMARY KEY REFERENCES assets(id) ON DELETE CASCADE,
+        project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+        source_asset_id TEXT NOT NULL REFERENCES assets(id) ON DELETE CASCADE,
+        run_id TEXT REFERENCES segmentation_runs(id) ON DELETE CASCADE,
+        parent_mask_id TEXT REFERENCES masks(asset_id) ON DELETE CASCADE,
+        kind TEXT NOT NULL CHECK (kind IN ('binary', 'soft')),
+        origin TEXT NOT NULL CHECK (origin IN ('provider', 'user_edit')),
+        width INTEGER NOT NULL CHECK (width > 0),
+        height INTEGER NOT NULL CHECK (height > 0),
+        selected_pixels INTEGER NOT NULL CHECK (selected_pixels >= 0),
+        score REAL,
+        revision INTEGER NOT NULL CHECK (revision >= 0),
+        created_at TEXT NOT NULL,
+        provenance_json TEXT NOT NULL DEFAULT '{}'
+    )
+    """,
+    "CREATE INDEX idx_masks_source ON masks(source_asset_id, created_at)",
+    "CREATE INDEX idx_masks_run ON masks(run_id, revision)",
+    """
+    CREATE TABLE derivations (
+        asset_id TEXT PRIMARY KEY REFERENCES assets(id) ON DELETE CASCADE,
+        operation TEXT NOT NULL,
+        source_asset_id TEXT NOT NULL REFERENCES assets(id) ON DELETE CASCADE,
+        mask_asset_id TEXT REFERENCES assets(id) ON DELETE CASCADE,
+        parameters_json TEXT NOT NULL DEFAULT '{}',
+        created_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX idx_derivations_mask ON derivations(mask_asset_id)",
+)
+
+MIGRATIONS: tuple[tuple[str, ...], ...] = (_MIGRATION_1, _MIGRATION_2, _MIGRATION_3)
 SCHEMA_VERSION = len(MIGRATIONS)
 
 

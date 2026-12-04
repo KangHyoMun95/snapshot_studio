@@ -9,6 +9,7 @@ requires-python = ">=3.11"
 dependencies = [
   "fastapi>=0.115,<1",
   "pydantic>=2,<3",
+  "numpy>=2,<3",
   "pillow>=13,<14",
   "pydantic-settings>=2,<3",
   "python-multipart>=0.0.34,<1",
@@ -19,6 +20,8 @@ dependencies = [
 test = ["httpx>=0.28,<1", "pytest>=8,<10"]
 # Real OCR engine. Models are downloaded by PaddleOCR on first use (see docs/decisions/0003).
 ocr = ["paddleocr>=3.8,<4", "paddlepaddle>=3.3,<4"]
+# Real segmentation engine (MobileSAM on ONNX Runtime; weights download on first use).
+sam = ["onnxruntime>=1.20,<2"]
 
 [tool.setuptools.packages.find]
 include = ["app*"]

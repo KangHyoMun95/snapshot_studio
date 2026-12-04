@@ -28,6 +28,21 @@ See [ADR 0003](../../docs/decisions/0003-ocr-provider.md) for limitations,
 including limited accuracy of Vietnamese diacritics. After an OCR run, correct
 text and region geometry in the review screen (select an image, then **Rà soát OCR**).
 
+## Segmentation engine (optional, needed for M3)
+
+MobileSAM runs on ONNX Runtime, which is not part of the base install (about 30 MB):
+
+```sh
+apps/image-studio-api/.venv/bin/python -m pip install -c apps/image-studio-api/constraints.txt -e 'apps/image-studio-api[sam]'
+```
+
+The model files (about 45 MB, pinned Hugging Face revision, SHA-256 verified) are
+downloaded on the first run into `IMAGE_STUDIO_MODELS_DIR` (default
+`<IMAGE_STUDIO_DATA_DIR>/models`), so that run needs network access. Open an image from
+a project and select **Tách nền**; draw a box or place foreground/background points, run,
+then refine with the add/subtract brush and save a new mask version. See
+[ADR 0004](../../docs/decisions/0004-segmentation-provider.md) for limitations.
+
 ## Run
 
 From the repository root, start each application in a separate terminal:
@@ -75,7 +90,9 @@ pnpm exec eslint apps/image-studio-web
 
 Tests that use the real OCR engine are skipped by default; run them with
 `IMAGE_STUDIO_RUN_ENGINE_TESTS=1 .venv/bin/python -m pytest tests/test_paddle_engine.py`
-(needs the `[ocr]` extra and downloaded models).
+(needs the `[ocr]` extra and downloaded models); the MobileSAM engine tests need the `[sam]`
+extra and the model files in `IMAGE_STUDIO_MODELS_DIR`
+(`tests/test_mobile_sam.py`, same variable).
 
 ## Troubleshooting
 

@@ -3,9 +3,14 @@ import { useEffect, useState } from 'react';
 export type Route =
   | { name: 'projects' }
   | { name: 'project'; projectId: string }
-  | { name: 'review'; projectId: string; assetId: string };
+  | { name: 'review'; projectId: string; assetId: string }
+  | { name: 'segment'; projectId: string; assetId: string };
 
 export function parseRoute(hash: string): Route {
+  const segment = /^#\/projects\/([0-9a-f]{32})\/assets\/([0-9a-f]{32})\/segment$/.exec(hash);
+  if (segment?.[1] && segment[2]) {
+    return { name: 'segment', projectId: segment[1], assetId: segment[2] };
+  }
   const review = /^#\/projects\/([0-9a-f]{32})\/assets\/([0-9a-f]{32})$/.exec(hash);
   if (review?.[1] && review[2]) {
     return { name: 'review', projectId: review[1], assetId: review[2] };
@@ -16,6 +21,8 @@ export function parseRoute(hash: string): Route {
 
 export const projectsHref = '#/';
 export const projectHref = (projectId: string) => `#/projects/${projectId}`;
+export const segmentHref = (projectId: string, assetId: string) =>
+  `#/projects/${projectId}/assets/${assetId}/segment`;
 export const reviewHref = (projectId: string, assetId: string) =>
   `#/projects/${projectId}/assets/${assetId}`;
 

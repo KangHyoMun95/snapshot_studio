@@ -64,6 +64,6 @@ def test_unknown_project_is_404(client):
 
 def test_database_schema_is_versioned_with_foreign_keys(settings, client):
     connection = sqlite3.connect(settings.database_path)
-    assert connection.execute("PRAGMA user_version").fetchone()[0] == 2
+    assert connection.execute("PRAGMA user_version").fetchone()[0] == 3
     assert connection.execute("PRAGMA foreign_key_list(assets)").fetchall()
     connection.close()

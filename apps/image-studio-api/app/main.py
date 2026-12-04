@@ -7,13 +7,17 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
-from .api import assets, health, ocr, projects
+from .api import assets, health, ocr, projects, segmentation
 from .core.config import Settings
 from .core.errors import AppError
 from .providers.ocr.base import OcrProvider
 from .providers.ocr.holder import OcrProviderHolder, holder_for
 from .providers.ocr.paddle import create_paddle_provider
+from .providers.segmentation import mobile_sam
+from .providers.segmentation.base import SegmentationProvider
+from .providers.segmentation.holder import SegmentationProviderHolder, holder_for_provider
 from .services.ocr_service import recover_interrupted_runs
+from .services.segmentation_service import recover_interrupted_segmentation_runs
 from .storage.database import initialize_database
 
 # Multipart framing adds a little to the file itself.
@@ -46,15 +50,18 @@ class RejectOversizedBody:
 
 
 def create_app(
-    settings: Settings | None = None, ocr_provider: OcrProvider | None = None
+    settings: Settings | None = None,
+    ocr_provider: OcrProvider | None = None,
+    segmentation_provider: SegmentationProvider | None = None,
 ) -> FastAPI:
-    """Build the app. ``ocr_provider`` replaces the configured engine (used by tests)."""
+    """Build the app. The provider arguments replace the configured engines (used by tests)."""
     settings = settings or Settings()
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         initialize_database(settings.database_path)
         recover_interrupted_runs(settings)
+        recover_interrupted_segmentation_runs(settings)
         yield
 
     app = FastAPI(title="Image Studio API", version="0.1.0", lifespan=lifespan)
@@ -63,6 +70,19 @@ def create_app(
         holder_for(ocr_provider)
         if ocr_provider is not None
         else OcrProviderHolder("paddleocr", create_paddle_provider)
+    )
+
+    models_dir = settings.resolved_models_dir
+    app.state.segmentation_holder = (
+        holder_for_provider(segmentation_provider)
+        if segmentation_provider is not None
+        else SegmentationProviderHolder(
+            mobile_sam.NAME,
+            mobile_sam.CAPABILITIES,
+            lambda: mobile_sam.create_provider(models_dir),
+            lambda: mobile_sam.provider_status(models_dir),
+            mobile_sam.MODEL_ID,
+        )
     )
 
     @app.exception_handler(AppError)
@@ -87,4 +107,5 @@ def create_app(
     app.include_router(projects.router, prefix="/api/v1")
     app.include_router(assets.router, prefix="/api/v1")
     app.include_router(ocr.router, prefix="/api/v1")
+    app.include_router(segmentation.router, prefix="/api/v1")
     return app

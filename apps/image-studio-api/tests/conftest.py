@@ -61,3 +61,19 @@ def make_exif_jpeg(stored_size: tuple[int, int], orientation: int) -> bytes:
     buffer = BytesIO()
     image.save(buffer, format="JPEG", exif=exif)
     return buffer.getvalue()
+
+
+@pytest.fixture
+def make_seg_client(settings):
+    """Clients bound to a segmentation provider."""
+    clients: list[TestClient] = []
+
+    def factory(provider) -> TestClient:
+        test_client = TestClient(create_app(settings, segmentation_provider=provider))
+        test_client.__enter__()
+        clients.append(test_client)
+        return test_client
+
+    yield factory
+    for test_client in clients:
+        test_client.__exit__(None, None, None)
