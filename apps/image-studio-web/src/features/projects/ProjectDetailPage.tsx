@@ -10,6 +10,7 @@ import {
   reviewHref,
   segmentHref,
   textMaskHref,
+  typographyHref,
 } from '@/hooks/use-hash-route';
 import { assetContentUrl, deleteAsset, listAssets, uploadImage } from '@/lib/api/assets';
 import { errorMessage } from '@/lib/api/client';
@@ -111,7 +112,7 @@ function Assets({ projectId }: { projectId: string }) {
         (assets.length === 0 ? (
           <EmptyMessage message="Chưa có ảnh nào. Hãy tải ảnh lên để bắt đầu." />
         ) : (
-          <div className="grid gap-6 lg:grid-cols-[1fr_22rem]">
+          <div className="grid gap-6 lg:grid-cols-[1fr_22rem] lg:items-start">
             <AssetGallery
               assets={assets}
               selectedId={selectedId}
@@ -119,7 +120,7 @@ function Assets({ projectId }: { projectId: string }) {
             />
             <aside
               aria-label="Chi tiết ảnh"
-              className="rounded-lg border border-border bg-white p-4"
+              className="rounded-lg border border-border bg-white p-4 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto"
             >
               {selected ? (
                 <div className="grid gap-4">
@@ -141,6 +142,9 @@ function Assets({ projectId }: { projectId: string }) {
                     </a>
                     <a href={reconstructHref(projectId, selected.id)} className={buttonClass}>
                       Xóa chữ
+                    </a>
+                    <a href={typographyHref(projectId, selected.id)} className={buttonClass}>
+                      Kiểu chữ
                     </a>
                     <button
                       type="button"

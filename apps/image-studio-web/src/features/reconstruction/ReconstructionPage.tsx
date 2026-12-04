@@ -251,8 +251,8 @@ export function ReconstructionPage({ projectId, assetId }: { projectId: string; 
           <ErrorMessage message={error} />
         </div>
       )}
-      <div className="grid gap-4 lg:grid-cols-[1fr_24rem]">
-        <div className="h-[70vh] min-h-96 overflow-hidden rounded-lg border border-border bg-white">
+      <div className="grid gap-4 lg:grid-cols-[1fr_24rem] lg:items-start">
+        <div className="h-[70vh] min-h-96 overflow-hidden rounded-lg border border-border bg-white lg:sticky lg:top-4">
           <CompareCanvas
             beforeUrl={assetContentUrl(image)}
             afterUrl={selectedRun?.result_url ? new URL(selectedRun.result_url, apiUrl).href : null}
@@ -267,7 +267,7 @@ export function ReconstructionPage({ projectId, assetId }: { projectId: string; 
 
         <aside
           aria-label="Công cụ xóa chữ"
-          className="grid content-start gap-5 rounded-lg border border-border bg-white p-4"
+          className="grid grid-cols-[minmax(0,1fr)] content-start gap-5 rounded-lg border border-border bg-white p-4 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto"
         >
           <section aria-labelledby="mask-title" className="grid gap-2">
             <h3 id="mask-title" className="text-sm font-semibold">

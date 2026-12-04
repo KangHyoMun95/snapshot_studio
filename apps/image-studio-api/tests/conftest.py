@@ -1,4 +1,6 @@
+import shutil
 from io import BytesIO
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -93,3 +95,33 @@ def make_recon_client(settings):
     yield factory
     for test_client in clients:
         test_client.__exit__(None, None, None)
+
+
+DEJAVU_DIR = Path("/usr/share/fonts/truetype/dejavu")
+DEJAVU_FILES = ("DejaVuSerif.ttf", "DejaVuSerif-Bold.ttf", "DejaVuSans.ttf", "DejaVuSans-Bold.ttf")
+
+
+@pytest.fixture
+def font_dir(tmp_path) -> Path:
+    """A directory with four DejaVu faces copied from the system (skipped when absent), so
+    tests see a small, known font set instead of whatever is installed."""
+    if not all((DEJAVU_DIR / name).is_file() for name in DEJAVU_FILES):
+        pytest.skip("DejaVu fonts are not installed")
+    directory = tmp_path / "test-fonts"
+    directory.mkdir()
+    for name in DEJAVU_FILES:
+        shutil.copy(DEJAVU_DIR / name, directory / name)
+    return directory
+
+
+@pytest.fixture
+def typo_settings(tmp_path, font_dir) -> Settings:
+    return Settings(
+        data_dir=tmp_path / "typo-data", font_dirs=[font_dir], include_system_fonts=False, _env_file=None
+    )
+
+
+@pytest.fixture
+def typo_client(typo_settings):
+    with TestClient(create_app(typo_settings)) as test_client:
+        yield test_client

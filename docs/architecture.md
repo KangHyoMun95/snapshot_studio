@@ -182,3 +182,38 @@ mask, region, config)`: it receives a _crop_ (processing region) and the crop's 
   after, pixel-level zoom and the processing-region outline), route
   `#/projects/<id>/assets/<asset id>/reconstruct`. Removal needs an explicit confirmation
   step; the user picks which finished run to view.
+
+## Typography analysis (M6)
+
+- `processing/fonts.py` discovers local fonts and reads their metadata (family, style,
+  weight, italic, license text and URL, character coverage) with a small sfnt parser;
+  `services/font_catalog.py` caches the scan (system directories, `IMAGE_STUDIO_FONT_DIRS`,
+  uploaded fonts in `<data_dir>/fonts`) and handles uploads and removal. Fonts are never
+  downloaded and are referred to by an opaque id, never by path.
+- `processing/typography.py` measures rotation, colours, outline, shadow, lines, baselines and
+  alignment; `processing/font_matching.py` ranks fonts (replaceable comparison strategies);
+  `processing/text_rendering.py` draws text with Pillow for matching and for the comparison
+  image.
+- Migration 6: `typography_analyses` (source asset, text region, mask revision, text,
+  analysis version, config, `properties_json` with status / confidence / evidence per
+  property, candidates, observations, provider metadata, `overrides_json`, `confirmed_at`,
+  run lifecycle) and `user_fonts` (license note of uploaded fonts). Analyses are
+  asynchronous like OCR runs and never overwritten; the estimate and the user's overrides are
+  stored apart.
+
+| Method and path (under `/api/v1`)                           | Purpose                                    |
+| ----------------------------------------------------------- | ------------------------------------------ |
+| `GET /fonts`, `POST /fonts/rescan`                          | list local fonts (filter `family`, `text`) |
+| `POST /fonts`, `DELETE /fonts/{id}`                         | upload (multipart) / remove a user font    |
+| `GET /fonts/{id}/preview`                                   | PNG preview                                |
+| `POST /projects/{id}/assets/{asset_id}/typography-analyses` | start an analysis (202)                    |
+| `GET /projects/{id}/assets/{asset_id}/typography-analyses`  | list, newest first                         |
+| `GET /projects/{id}/typography-analyses/{aid}`              | estimate, effective values, candidates     |
+| `PATCH /projects/{id}/typography-analyses/{aid}/overrides`  | set / clear user values                    |
+| `PUT /projects/{id}/typography-analyses/{aid}/confirmation` | mark the typography as reviewed            |
+| `GET /projects/{id}/typography-analyses/{aid}/render`       | effective typography as a PNG of the crop  |
+
+- Frontend: `features/typography` (inspector page, `CropCompare`), route
+  `#/projects/<id>/assets/<asset id>/typography`: candidate list with previews and scores,
+  controls for colour, size, weight, style, spacing, line height, alignment, rotation, outline
+  and shadow, status badges, source / rendered comparison and explicit confirmation.

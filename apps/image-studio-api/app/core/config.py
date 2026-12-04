@@ -24,6 +24,11 @@ class Settings(BaseSettings):
     # Model weights downloaded on first use (see docs/decisions/0004). Relative paths
     # resolve against the working directory; defaults to <data_dir>/models.
     models_dir: Path | None = None
+    # Fonts for typography analysis (docs/decisions/0007). Fonts are never downloaded: they
+    # come from the system font directories, these extra directories and fonts the user
+    # uploads into <data_dir>/fonts.
+    font_dirs: list[Path] = Field(default_factory=list)
+    include_system_fonts: bool = True
 
     @field_validator("cors_origins")
     @classmethod
@@ -48,6 +53,10 @@ class Settings(BaseSettings):
         if self.cors_origins is not None:
             return self.cors_origins
         return LOCAL_ORIGINS.copy() if self.environment == "development" else []
+
+    @property
+    def user_fonts_dir(self) -> Path:
+        return self.data_dir / "fonts"
 
     @property
     def database_path(self) -> Path:

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { TypographyPage } from '@/features/typography/TypographyPage';
 import { ReconstructionPage } from '@/features/reconstruction/ReconstructionPage';
 import { TextMaskPage } from '@/features/textmask/TextMaskPage';
 import { SegmentationPage } from '@/features/segmentation/SegmentationPage';
@@ -80,7 +81,13 @@ export function App() {
         </div>
       </header>
       <main className="mx-auto max-w-5xl px-6 py-10">
-        {route.name === 'reconstruct' ? (
+        {route.name === 'typography' ? (
+          <TypographyPage
+            key={`${route.projectId}:${route.assetId}`}
+            projectId={route.projectId}
+            assetId={route.assetId}
+          />
+        ) : route.name === 'reconstruct' ? (
           <ReconstructionPage
             key={`${route.projectId}:${route.assetId}`}
             projectId={route.projectId}

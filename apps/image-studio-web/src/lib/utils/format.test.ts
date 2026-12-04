@@ -52,3 +52,13 @@ it('parses the reconstruction route', () => {
     assetId: a,
   });
 });
+
+it('parses the typography route', () => {
+  const p = 'e'.repeat(32);
+  const a = 'f'.repeat(32);
+  expect(parseRoute(`#/projects/${p}/assets/${a}/typography`)).toEqual({
+    name: 'typography',
+    projectId: p,
+    assetId: a,
+  });
+});
