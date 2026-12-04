@@ -1,0 +1,50 @@
+import sqlite3
+from collections.abc import Iterator
+from typing import Annotated
+
+from fastapi import Depends, Request
+
+from app.core.config import Settings
+from app.services.asset_service import AssetService
+from app.services.project_service import ProjectService
+from app.storage import database
+from app.storage.filesystem import FileStorage
+
+
+def get_settings(request: Request) -> Settings:
+    settings: Settings = request.app.state.settings
+    return settings
+
+
+def get_connection(
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> Iterator[sqlite3.Connection]:
+    connection = database.connect(settings.database_path)
+    try:
+        yield connection
+    finally:
+        connection.close()
+
+
+def get_storage(settings: Annotated[Settings, Depends(get_settings)]) -> FileStorage:
+    return FileStorage(settings.data_dir)
+
+
+def get_project_service(
+    connection: Annotated[sqlite3.Connection, Depends(get_connection)],
+    storage: Annotated[FileStorage, Depends(get_storage)],
+) -> ProjectService:
+    return ProjectService(connection, storage)
+
+
+def get_asset_service(
+    connection: Annotated[sqlite3.Connection, Depends(get_connection)],
+    storage: Annotated[FileStorage, Depends(get_storage)],
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> AssetService:
+    return AssetService(connection, storage, settings)
+
+
+ProjectServiceDep = Annotated[ProjectService, Depends(get_project_service)]
+AssetServiceDep = Annotated[AssetService, Depends(get_asset_service)]
+SettingsDep = Annotated[Settings, Depends(get_settings)]

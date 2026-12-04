@@ -6,8 +6,10 @@ from app.core.config import Settings
 from app.main import create_app
 
 
-def test_health():
-    settings = Settings(cors_origins=["http://127.0.0.1:5173"], _env_file=None)
+def test_health(tmp_path):
+    settings = Settings(
+        cors_origins=["http://127.0.0.1:5173"], data_dir=tmp_path, _env_file=None
+    )
     with TestClient(create_app(settings)) as client:
         response = client.get(
             "/api/v1/health", headers={"Origin": "http://127.0.0.1:5173"}
@@ -18,13 +20,13 @@ def test_health():
     assert response.headers["access-control-allow-origin"] == "http://127.0.0.1:5173"
 
 
-def test_cors_defaults_by_environment(monkeypatch):
+def test_cors_defaults_by_environment(monkeypatch, tmp_path):
     monkeypatch.delenv("IMAGE_STUDIO_CORS_ORIGINS", raising=False)
     development = Settings(environment="development", _env_file=None)
     assert "http://localhost:5173" in development.allowed_origins
 
     monkeypatch.setenv("IMAGE_STUDIO_ENVIRONMENT", "production")
-    production = Settings(_env_file=None)
+    production = Settings(data_dir=tmp_path, _env_file=None)
     with TestClient(create_app(production)) as client:
         response = client.get(
             "/api/v1/health", headers={"Origin": "http://localhost:5173"}

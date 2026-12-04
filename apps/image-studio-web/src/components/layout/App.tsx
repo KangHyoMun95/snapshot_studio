@@ -1,4 +1,7 @@
 import { useEffect, useState } from 'react';
+import { ProjectDetailPage } from '@/features/projects/ProjectDetailPage';
+import { ProjectListPage } from '@/features/projects/ProjectListPage';
+import { useHashRoute } from '@/hooks/use-hash-route';
 import { checkApiHealth } from '@/lib/api/health';
 import { cn } from '@/lib/utils';
 
@@ -13,6 +16,7 @@ type ConnectionState = keyof typeof connection;
 export function App() {
   const [status, setStatus] = useState<ConnectionState>('loading');
   const [attempt, setAttempt] = useState(0);
+  const route = useHashRoute();
 
   useEffect(() => {
     const request = new AbortController();
@@ -72,14 +76,11 @@ export function App() {
         </div>
       </header>
       <main className="mx-auto max-w-5xl px-6 py-10">
-        <section aria-labelledby="workspace-title">
-          <h2 id="workspace-title" className="mb-4 text-xl font-semibold">
-            Không gian làm việc
-          </h2>
-          <div className="grid min-h-64 place-items-center rounded-lg border border-dashed border-border bg-white p-6 text-center text-sm text-muted-foreground">
-            Khu vực chỉnh sửa ảnh sẽ xuất hiện tại đây.
-          </div>
-        </section>
+        {route.name === 'project' ? (
+          <ProjectDetailPage key={route.projectId} projectId={route.projectId} />
+        ) : (
+          <ProjectListPage />
+        )}
       </main>
     </>
   );

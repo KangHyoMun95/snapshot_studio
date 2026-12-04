@@ -25,7 +25,8 @@ pnpm dev:image-studio:api
 pnpm dev:image-studio:web
 ```
 
-Open http://127.0.0.1:5173. The frontend checks the API when the page loads.
+Open http://127.0.0.1:5173. The frontend checks the API when the page loads, then
+lists projects. Create a project, open it and upload PNG, JPEG or WebP images.
 The health endpoint returns `{"status":"ok","service":"image-studio-api"}`.
 
 ```sh
@@ -36,6 +37,12 @@ Copy either app's `.env.example` to `.env` in the same directory to customize
 its settings. The frontend reads `VITE_IMAGE_STUDIO_API_URL` at startup or build
 time. The API accepts `IMAGE_STUDIO_ENVIRONMENT` (`development` or `production`)
 and `IMAGE_STUDIO_CORS_ORIGINS` (a JSON array of exact HTTP or HTTPS origins).
+`IMAGE_STUDIO_DATA_DIR` (default `data/image-studio`, relative to the API working
+directory, gitignored) holds the SQLite database and image files;
+`IMAGE_STUDIO_MAX_UPLOAD_BYTES` (25 MiB), `IMAGE_STUDIO_MAX_IMAGE_PIXELS`
+(64 000 000) and `IMAGE_STUDIO_MAX_IMAGE_SIDE` (16 384) limit uploads. Back up or
+delete `data_dir` to back up or reset Image Studio data. See
+[the architecture notes](../../docs/architecture.md).
 Development defaults allow port 5173 on loopback. Production defaults to an
 empty allowlist. Set explicit origins if the deployed frontend uses a distinct
 origin. Restart the respective development server after changing settings.

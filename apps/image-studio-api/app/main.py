@@ -1,17 +1,76 @@
-from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 
-from .api.health import router
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from starlette.types import ASGIApp, Receive, Scope, Send
+
+from .api import assets, health, projects
 from .core.config import Settings
+from .core.errors import AppError
+from .storage.database import initialize_database
+
+# Multipart framing adds a little to the file itself.
+_MULTIPART_OVERHEAD_BYTES = 1024 * 1024
+
+
+def error_response(status_code: int, code: str, message: str) -> JSONResponse:
+    return JSONResponse(
+        status_code=status_code, content={"error": {"code": code, "message": message}}
+    )
+
+
+class RejectOversizedBody:
+    """Refuse requests whose declared body size is far above the upload limit."""
+
+    def __init__(self, app: ASGIApp, max_bytes: int) -> None:
+        self._app = app
+        self._limit = max_bytes + _MULTIPART_OVERHEAD_BYTES
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] == "http":
+            for name, value in scope["headers"]:
+                if name == b"content-length" and value.isdigit() and int(value) > self._limit:
+                    response = error_response(
+                        413, "payload_too_large", "The request body is too large"
+                    )
+                    await response(scope, receive, send)
+                    return
+        await self._app(scope, receive, send)
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or Settings()
-    app = FastAPI(title="Image Studio API", version="0.1.0")
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        initialize_database(settings.database_path)
+        yield
+
+    app = FastAPI(title="Image Studio API", version="0.1.0", lifespan=lifespan)
+    app.state.settings = settings
+
+    @app.exception_handler(AppError)
+    async def handle_app_error(_: Request, error: AppError) -> JSONResponse:
+        return error_response(error.status_code, error.code, error.message)
+
+    @app.exception_handler(RequestValidationError)
+    async def handle_validation_error(_: Request, error: RequestValidationError) -> JSONResponse:
+        fields = ", ".join(
+            ".".join(str(part) for part in item["loc"][1:]) or "body" for item in error.errors()
+        )
+        return error_response(422, "invalid_input", f"Invalid request: {fields}")
+
+    app.add_middleware(RejectOversizedBody, max_bytes=settings.max_upload_bytes)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.allowed_origins,
-        allow_methods=["GET"],
+        allow_methods=["GET", "POST", "PATCH", "DELETE"],
+        allow_headers=["Content-Type"],
     )
-    app.include_router(router)
+    app.include_router(health.router)
+    app.include_router(projects.router, prefix="/api/v1")
+    app.include_router(assets.router, prefix="/api/v1")
     return app
