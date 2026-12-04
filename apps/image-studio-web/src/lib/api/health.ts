@@ -1,4 +1,4 @@
-const apiUrl = import.meta.env.VITE_IMAGE_STUDIO_API_URL || 'http://127.0.0.1:8000';
+import { apiUrl } from './client';
 
 export async function checkApiHealth(signal: AbortSignal): Promise<boolean> {
   const response = await fetch(new URL('/api/v1/health', apiUrl), { signal });

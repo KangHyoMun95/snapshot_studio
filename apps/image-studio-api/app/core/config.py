@@ -1,7 +1,8 @@
+from pathlib import Path
 from typing import Literal
 from urllib.parse import urlsplit
 
-from pydantic import field_validator
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 LOCAL_ORIGINS = ["http://127.0.0.1:5173", "http://localhost:5173"]
@@ -15,6 +16,11 @@ class Settings(BaseSettings):
 
     environment: Literal["development", "production"] = "development"
     cors_origins: list[str] | None = None
+    # Relative paths resolve against the working directory of the API process.
+    data_dir: Path = Path("data/image-studio")
+    max_upload_bytes: int = Field(default=25 * 1024 * 1024, gt=0)
+    max_image_pixels: int = Field(default=64_000_000, gt=0)
+    max_image_side: int = Field(default=16_384, gt=0)
 
     @field_validator("cors_origins")
     @classmethod
@@ -39,3 +45,7 @@ class Settings(BaseSettings):
         if self.cors_origins is not None:
             return self.cors_origins
         return LOCAL_ORIGINS.copy() if self.environment == "development" else []
+
+    @property
+    def database_path(self) -> Path:
+        return self.data_dir / "image-studio.sqlite3"
