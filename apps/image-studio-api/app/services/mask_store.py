@@ -133,14 +133,18 @@ class DerivedAssetStore:
         width: int,
         height: int,
         filename: str,
+        kind: AssetKind = AssetKind.INTERMEDIATE,
+        in_transaction: Callable[[str], None] | None = None,
     ) -> Asset:
+        """Store a derived PNG asset and its derivation row. ``in_transaction`` receives the
+        new asset id and runs in the same transaction (e.g. to point a run at its output)."""
         asset_id = new_id()
         created_at = utc_now()
-        path = self._storage.asset_path(project_id, AssetKind.INTERMEDIATE, asset_id, "png")
+        path = self._storage.asset_path(project_id, kind, asset_id, "png")
         asset = _png_asset(
             asset_id=asset_id,
             project_id=project_id,
-            kind=AssetKind.INTERMEDIATE,
+            kind=kind,
             filename=filename,
             path=path,
             data=png_data,
@@ -162,6 +166,8 @@ class DerivedAssetStore:
             with transaction(self._connection):
                 self._assets.insert(asset)
                 self._segmentation.insert_derivation(derivation)
+                if in_transaction is not None:
+                    in_transaction(asset_id)
         except BaseException:
             self._storage.delete_file(path)
             raise

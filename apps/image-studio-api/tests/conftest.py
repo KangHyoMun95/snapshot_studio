@@ -77,3 +77,19 @@ def make_seg_client(settings):
     yield factory
     for test_client in clients:
         test_client.__exit__(None, None, None)
+
+
+@pytest.fixture
+def make_recon_client(settings):
+    """Clients bound to reconstruction providers (None = the real default registry)."""
+    clients: list[TestClient] = []
+
+    def factory(providers=None) -> TestClient:
+        test_client = TestClient(create_app(settings, reconstruction_providers=providers))
+        test_client.__enter__()
+        clients.append(test_client)
+        return test_client
+
+    yield factory
+    for test_client in clients:
+        test_client.__exit__(None, None, None)

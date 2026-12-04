@@ -5,9 +5,16 @@ export type Route =
   | { name: 'project'; projectId: string }
   | { name: 'review'; projectId: string; assetId: string }
   | { name: 'segment'; projectId: string; assetId: string }
-  | { name: 'textmask'; projectId: string; assetId: string };
+  | { name: 'textmask'; projectId: string; assetId: string }
+  | { name: 'reconstruct'; projectId: string; assetId: string };
 
 export function parseRoute(hash: string): Route {
+  const reconstruct = /^#\/projects\/([0-9a-f]{32})\/assets\/([0-9a-f]{32})\/reconstruct$/.exec(
+    hash,
+  );
+  if (reconstruct?.[1] && reconstruct[2]) {
+    return { name: 'reconstruct', projectId: reconstruct[1], assetId: reconstruct[2] };
+  }
   const textMask = /^#\/projects\/([0-9a-f]{32})\/assets\/([0-9a-f]{32})\/text-mask$/.exec(hash);
   if (textMask?.[1] && textMask[2]) {
     return { name: 'textmask', projectId: textMask[1], assetId: textMask[2] };
@@ -30,6 +37,8 @@ export const segmentHref = (projectId: string, assetId: string) =>
   `#/projects/${projectId}/assets/${assetId}/segment`;
 export const textMaskHref = (projectId: string, assetId: string) =>
   `#/projects/${projectId}/assets/${assetId}/text-mask`;
+export const reconstructHref = (projectId: string, assetId: string) =>
+  `#/projects/${projectId}/assets/${assetId}/reconstruct`;
 export const reviewHref = (projectId: string, assetId: string) =>
   `#/projects/${projectId}/assets/${assetId}`;
 

@@ -98,3 +98,41 @@ class FakeSegmentationProvider:
             yy, xx = np.ogrid[:height, :width]
             mask[(xx - point.x) ** 2 + (yy - point.y) ** 2 <= 8**2] = 255
         return SegmentationOutput(mask=mask, score=1.7, model_id=self.model_id, metadata={"fake": 1})
+
+
+class FakeReconstructionProvider:
+    """Fills the masked pixels with a constant colour and records what it was given."""
+
+    model_id = "fake-recon-1"
+
+    def __init__(
+        self, name="fake", *, colour=(10, 200, 30), error: Exception | None = None, output=None, fill_all=False
+    ):
+        self.name = name
+        self.methods = ("fill",)
+        self.colour = colour
+        self.error = error
+        self.output = output  # replaces the result (to test invalid output)
+        self.fill_all = fill_all  # also repaint the context (like an engine that redraws the crop)
+        self.calls = []
+
+    def reconstruct(self, image, mask, region, config):
+        import numpy as np
+
+        from app.providers.reconstruction.base import ReconstructionOutput
+
+        self.calls.append((image.shape, mask.shape, region, config))
+        if self.error is not None:
+            raise self.error
+        if self.output is not None:
+            return ReconstructionOutput(image=self.output, model_id=self.model_id)
+        result = image.copy()
+        if self.fill_all:
+            result[:] = self.colour
+        result[mask > 0] = self.colour
+        return ReconstructionOutput(
+            image=result,
+            model_id=self.model_id,
+            metadata={"fake": True},
+            diagnostics={"masked_pixels": int((mask > 0).sum())},
+        )

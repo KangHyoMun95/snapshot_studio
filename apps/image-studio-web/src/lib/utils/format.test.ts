@@ -42,3 +42,13 @@ it('parses the text mask route', () => {
   });
   expect(parseRoute(`#/projects/${p}/assets/${a}/text-mask/x`)).toEqual({ name: 'projects' });
 });
+
+it('parses the reconstruction route', () => {
+  const p = 'e'.repeat(32);
+  const a = 'f'.repeat(32);
+  expect(parseRoute(`#/projects/${p}/assets/${a}/reconstruct`)).toEqual({
+    name: 'reconstruct',
+    projectId: p,
+    assetId: a,
+  });
+});

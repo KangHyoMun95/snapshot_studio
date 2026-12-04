@@ -174,11 +174,47 @@ _MIGRATION_4 = (
     "CREATE INDEX idx_text_masks_region ON text_masks(text_region_id)",
 )
 
+_MIGRATION_5 = (
+    """
+    CREATE TABLE reconstruction_runs (
+        id TEXT PRIMARY KEY,
+        project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+        source_asset_id TEXT NOT NULL REFERENCES assets(id) ON DELETE CASCADE,
+        mask_asset_ids_json TEXT NOT NULL,
+        group_id TEXT,
+        provider TEXT NOT NULL,
+        method TEXT NOT NULL,
+        model_id TEXT,
+        config_json TEXT NOT NULL,
+        status TEXT NOT NULL CHECK (status IN ('queued', 'running', 'succeeded', 'failed')),
+        image_width INTEGER,
+        image_height INTEGER,
+        region_x INTEGER,
+        region_y INTEGER,
+        region_width INTEGER,
+        region_height INTEGER,
+        masked_pixels INTEGER,
+        output_asset_id TEXT REFERENCES assets(id) ON DELETE SET NULL,
+        created_at TEXT NOT NULL,
+        started_at TEXT,
+        finished_at TEXT,
+        duration_ms INTEGER,
+        error_code TEXT,
+        error_message TEXT,
+        provider_metadata_json TEXT NOT NULL DEFAULT '{}',
+        diagnostics_json TEXT NOT NULL DEFAULT '{}'
+    )
+    """,
+    "CREATE INDEX idx_reconstruction_runs_asset ON reconstruction_runs(source_asset_id, created_at)",
+    "CREATE INDEX idx_reconstruction_runs_group ON reconstruction_runs(group_id)",
+)
+
 MIGRATIONS: tuple[tuple[str, ...], ...] = (
     _MIGRATION_1,
     _MIGRATION_2,
     _MIGRATION_3,
     _MIGRATION_4,
+    _MIGRATION_5,
 )
 SCHEMA_VERSION = len(MIGRATIONS)
 

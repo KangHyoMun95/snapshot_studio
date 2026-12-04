@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { ReconstructionPage } from '@/features/reconstruction/ReconstructionPage';
 import { TextMaskPage } from '@/features/textmask/TextMaskPage';
 import { SegmentationPage } from '@/features/segmentation/SegmentationPage';
 import { OcrReviewPage } from '@/features/ocr/OcrReviewPage';
@@ -79,7 +80,13 @@ export function App() {
         </div>
       </header>
       <main className="mx-auto max-w-5xl px-6 py-10">
-        {route.name === 'textmask' ? (
+        {route.name === 'reconstruct' ? (
+          <ReconstructionPage
+            key={`${route.projectId}:${route.assetId}`}
+            projectId={route.projectId}
+            assetId={route.assetId}
+          />
+        ) : route.name === 'textmask' ? (
           <TextMaskPage
             key={`${route.projectId}:${route.assetId}`}
             projectId={route.projectId}

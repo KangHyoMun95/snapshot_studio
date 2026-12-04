@@ -7,16 +7,25 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
-from .api import assets, health, ocr, projects, segmentation, text_masks
+from .api import assets, health, ocr, projects, reconstruction, segmentation, text_masks
 from .core.config import Settings
 from .core.errors import AppError
 from .providers.ocr.base import OcrProvider
 from .providers.ocr.holder import OcrProviderHolder, holder_for
 from .providers.ocr.paddle import create_paddle_provider
+from .providers.reconstruction import lama, opencv_inpaint
+from .providers.reconstruction.base import ReconstructionProvider
+from .providers.reconstruction.registry import (
+    ProviderStatus as ReconstructionStatus,
+    ReconstructionProviderHolder,
+    ReconstructionRegistry,
+    holder_for_provider as reconstruction_holder_for,
+)
 from .providers.segmentation import mobile_sam
 from .providers.segmentation.base import SegmentationProvider
 from .providers.segmentation.holder import SegmentationProviderHolder, holder_for_provider
 from .services.ocr_service import recover_interrupted_runs
+from .services.reconstruction_service import recover_interrupted_reconstruction_runs
 from .services.segmentation_service import recover_interrupted_segmentation_runs
 from .storage.database import initialize_database
 
@@ -53,6 +62,7 @@ def create_app(
     settings: Settings | None = None,
     ocr_provider: OcrProvider | None = None,
     segmentation_provider: SegmentationProvider | None = None,
+    reconstruction_providers: list[ReconstructionProvider] | None = None,
 ) -> FastAPI:
     """Build the app. The provider arguments replace the configured engines (used by tests)."""
     settings = settings or Settings()
@@ -62,6 +72,7 @@ def create_app(
         initialize_database(settings.database_path)
         recover_interrupted_runs(settings)
         recover_interrupted_segmentation_runs(settings)
+        recover_interrupted_reconstruction_runs(settings)
         yield
 
     app = FastAPI(title="Image Studio API", version="0.1.0", lifespan=lifespan)
@@ -83,6 +94,25 @@ def create_app(
             lambda: mobile_sam.provider_status(models_dir),
             mobile_sam.MODEL_ID,
         )
+    )
+
+    def lama_status() -> ReconstructionStatus:
+        installed, ready, detail = lama.provider_status(models_dir)
+        return ReconstructionStatus(installed=installed, ready=ready, detail=detail)
+
+    app.state.reconstruction_registry = ReconstructionRegistry(
+        [reconstruction_holder_for(p) for p in reconstruction_providers]
+        if reconstruction_providers is not None
+        else [
+            reconstruction_holder_for(opencv_inpaint.create_provider()),
+            ReconstructionProviderHolder(
+                lama.NAME,
+                lama.METHODS,
+                lambda: lama.create_provider(models_dir),
+                lama_status,
+                lama.MODEL_ID,
+            ),
+        ]
     )
 
     @app.exception_handler(AppError)
@@ -109,4 +139,5 @@ def create_app(
     app.include_router(ocr.router, prefix="/api/v1")
     app.include_router(segmentation.router, prefix="/api/v1")
     app.include_router(text_masks.router, prefix="/api/v1")
+    app.include_router(reconstruction.router, prefix="/api/v1")
     return app

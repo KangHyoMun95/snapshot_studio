@@ -10,6 +10,8 @@ from app.services.asset_service import AssetService
 from app.providers.segmentation.holder import SegmentationProviderHolder
 from app.services.ocr_service import OcrService
 from app.services.segmentation_service import SegmentationService
+from app.providers.reconstruction.registry import ReconstructionRegistry
+from app.services.reconstruction_service import ReconstructionService
 from app.services.text_mask_service import TextMaskService
 from app.services.project_service import ProjectService
 from app.storage import database
@@ -99,3 +101,20 @@ def get_text_mask_service(
 
 
 TextMaskServiceDep = Annotated[TextMaskService, Depends(get_text_mask_service)]
+
+
+def get_reconstruction_registry(request: Request) -> ReconstructionRegistry:
+    registry: ReconstructionRegistry = request.app.state.reconstruction_registry
+    return registry
+
+
+def get_reconstruction_service(
+    connection: Annotated[sqlite3.Connection, Depends(get_connection)],
+    storage: Annotated[FileStorage, Depends(get_storage)],
+    registry: Annotated[ReconstructionRegistry, Depends(get_reconstruction_registry)],
+) -> ReconstructionService:
+    return ReconstructionService(connection, storage, registry)
+
+
+ReconServiceDep = Annotated[ReconstructionService, Depends(get_reconstruction_service)]
+ReconRegistryDep = Annotated[ReconstructionRegistry, Depends(get_reconstruction_registry)]
