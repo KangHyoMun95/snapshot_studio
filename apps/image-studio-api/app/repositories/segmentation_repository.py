@@ -70,7 +70,7 @@ def _to_run(row: sqlite3.Row) -> SegmentationRun:
     )
 
 
-def _to_mask(row: sqlite3.Row) -> Mask:
+def mask_from_row(row: sqlite3.Row) -> Mask:
     return Mask(
         asset_id=row["asset_id"],
         project_id=row["project_id"],
@@ -215,21 +215,29 @@ class SegmentationRepository:
         row = self._connection.execute(
             "SELECT * FROM masks WHERE asset_id = ? AND project_id = ?", (mask_id, project_id)
         ).fetchone()
-        return _to_mask(row) if row else None
+        return mask_from_row(row) if row else None
 
     def list_masks_for_run(self, run_id: str) -> list[Mask]:
         rows = self._connection.execute(
             "SELECT * FROM masks WHERE run_id = ? ORDER BY revision, created_at", (run_id,)
         ).fetchall()
-        return [_to_mask(row) for row in rows]
+        return [mask_from_row(row) for row in rows]
 
     def list_masks_for_asset(self, project_id: str, asset_id: str) -> list[Mask]:
         rows = self._connection.execute(
             "SELECT * FROM masks WHERE project_id = ? AND source_asset_id = ?"
+            " AND asset_id NOT IN (SELECT asset_id FROM text_masks)"
             " ORDER BY created_at, revision",
             (project_id, asset_id),
         ).fetchall()
-        return [_to_mask(row) for row in rows]
+        return [mask_from_row(row) for row in rows]
+
+    def is_text_mask(self, mask_id: str) -> bool:
+        """Text masks have their own lineage and API (see TextMaskRepository)."""
+        row = self._connection.execute(
+            "SELECT 1 FROM text_masks WHERE asset_id = ?", (mask_id,)
+        ).fetchone()
+        return row is not None
 
     def latest_revision(self, run_id: str) -> int:
         row = self._connection.execute(

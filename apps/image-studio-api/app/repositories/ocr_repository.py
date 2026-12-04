@@ -210,6 +210,12 @@ class OcrRepository:
         ).fetchone()
         return _to_region(row) if row else None
 
+    def get_region_by_id(self, region_id: str) -> TextRegion | None:
+        row = self._connection.execute(
+            "SELECT * FROM text_regions WHERE id = ?", (region_id,)
+        ).fetchone()
+        return _to_region(row) if row else None
+
     def save_correction(self, region_id: str, correction: RegionCorrection | None) -> None:
         """Replace the user correction. Only ``corrected_*`` columns are touched."""
         if correction is None:

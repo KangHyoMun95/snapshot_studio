@@ -152,7 +152,34 @@ _MIGRATION_3 = (
     "CREATE INDEX idx_derivations_mask ON derivations(mask_asset_id)",
 )
 
-MIGRATIONS: tuple[tuple[str, ...], ...] = (_MIGRATION_1, _MIGRATION_2, _MIGRATION_3)
+_MIGRATION_4 = (
+    """
+    CREATE TABLE text_masks (
+        asset_id TEXT PRIMARY KEY REFERENCES masks(asset_id) ON DELETE CASCADE,
+        project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+        source_asset_id TEXT NOT NULL REFERENCES assets(id) ON DELETE CASCADE,
+        root_mask_id TEXT NOT NULL REFERENCES masks(asset_id) ON DELETE CASCADE,
+        text_region_id TEXT REFERENCES text_regions(id) ON DELETE SET NULL,
+        operation TEXT NOT NULL
+            CHECK (operation IN ('generate', 'refine', 'edit', 'combine', 'soften')),
+        method TEXT,
+        parameters_json TEXT NOT NULL DEFAULT '{}',
+        region_polygon_json TEXT,
+        provider_metadata_json TEXT NOT NULL DEFAULT '{}',
+        source_mask_ids_json TEXT NOT NULL DEFAULT '[]'
+    )
+    """,
+    "CREATE INDEX idx_text_masks_source ON text_masks(source_asset_id)",
+    "CREATE INDEX idx_text_masks_root ON text_masks(root_mask_id)",
+    "CREATE INDEX idx_text_masks_region ON text_masks(text_region_id)",
+)
+
+MIGRATIONS: tuple[tuple[str, ...], ...] = (
+    _MIGRATION_1,
+    _MIGRATION_2,
+    _MIGRATION_3,
+    _MIGRATION_4,
+)
 SCHEMA_VERSION = len(MIGRATIONS)
 
 

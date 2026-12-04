@@ -7,7 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
-from .api import assets, health, ocr, projects, segmentation
+from .api import assets, health, ocr, projects, segmentation, text_masks
 from .core.config import Settings
 from .core.errors import AppError
 from .providers.ocr.base import OcrProvider
@@ -108,4 +108,5 @@ def create_app(
     app.include_router(assets.router, prefix="/api/v1")
     app.include_router(ocr.router, prefix="/api/v1")
     app.include_router(segmentation.router, prefix="/api/v1")
+    app.include_router(text_masks.router, prefix="/api/v1")
     return app
