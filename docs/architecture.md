@@ -151,3 +151,34 @@ config, image_key)` and `ProviderCapabilities` (point prompts, box prompt, soft 
 - Frontend: `features/textmask` (page, Konva canvas, pure `text-mask-view` helpers),
   route `#/projects/<id>/assets/<asset id>/text-mask`. It reuses `mask-editing`,
   `mask-image`, `mask-io`, the shared canvas helpers and `view-transform` from M3.
+
+## Text removal and reconstruction (M5)
+
+- `providers/reconstruction/base.py` defines `ReconstructionProvider.reconstruct(image,
+mask, region, config)`: it receives a _crop_ (processing region) and the crop's mask, and
+  returns the filled crop plus metadata and diagnostics. Providers: `opencv_inpaint.py`
+  (Telea, Navier-Stokes, ShiftMap, FSR fast) and `lama.py` (the only module importing
+  ONNX Runtime for this feature). `registry.py` maps provider names to lazily created,
+  serialized holders; `GET /reconstruction/providers` reports methods and readiness.
+- `processing/reconstruction.py` (pure NumPy / OpenCV): `expand_mask`, `processing_region`,
+  `composite` (pixels outside the grown mask are copied from the source unchanged) and
+  `union_masks`. The service validates masks (same image, same size, binary, not empty),
+  runs the provider, validates its output, composites, keeps the source alpha and stores a
+  PNG asset of kind `reconstruction`.
+- Migration 5: `reconstruction_runs` (source, mask revision ids, provider, method, model,
+  config, status, effective region, filled pixels, output asset, duration, diagnostics, a
+  `group_id` shared by runs started together for comparison). Same async lifecycle as OCR
+  and segmentation runs.
+
+| Method and path (under `/api/v1`)                                   | Purpose                           |
+| ------------------------------------------------------------------- | --------------------------------- |
+| `GET /reconstruction/providers`                                     | providers, methods, readiness     |
+| `POST /projects/{id}/assets/{asset_id}/reconstruction-runs`         | start one removal (202)           |
+| `POST /projects/{id}/assets/{asset_id}/reconstruction-runs/compare` | one run per configuration (202)   |
+| `GET /projects/{id}/assets/{asset_id}/reconstruction-runs`          | history, newest first             |
+| `GET /projects/{id}/reconstruction-runs/{run_id}`                   | status; `result_url` is the image |
+
+- Frontend: `features/reconstruction` (page, Konva `CompareCanvas` with split / before /
+  after, pixel-level zoom and the processing-region outline), route
+  `#/projects/<id>/assets/<asset id>/reconstruct`. Removal needs an explicit confirmation
+  step; the user picks which finished run to view.

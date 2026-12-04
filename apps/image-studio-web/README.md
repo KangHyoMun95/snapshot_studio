@@ -90,7 +90,7 @@ pnpm exec eslint apps/image-studio-web
 
 Tests that use the real OCR engine are skipped by default; run them with
 `IMAGE_STUDIO_RUN_ENGINE_TESTS=1 .venv/bin/python -m pytest tests/test_paddle_engine.py`
-(needs the `[ocr]` extra and downloaded models); the MobileSAM engine tests need the `[sam]`
+(needs the `[ocr]` extra and downloaded models); the MobileSAM and LaMa engine tests need the `[sam]`
 extra and the model files in `IMAGE_STUDIO_MODELS_DIR`
 (`tests/test_mobile_sam.py`, same variable).
 
@@ -104,6 +104,18 @@ Every change is saved as a new revision; **Về mask gốc** returns to the gene
 No model is needed (OpenCV only), so nothing is downloaded. The generated mask covers the
 text fill; tick _Gồm cả viền và bóng đổ_ to include outlines and shadows (see
 `docs/decisions/0005-text-mask-extraction.md`).
+
+## Text removal (M5)
+
+Open an image and choose **Xóa chữ**. Tick the text masks to remove (create them in **Mặt
+nạ chữ** first), pick a method and press **Xóa chữ…**, then confirm; nothing is removed
+before the confirmation. **So sánh … phương pháp** runs every ready method on the same masks
+so you can look at the results side by side (split view, pixel-level zoom, outline of the
+region the engine worked on). The original image is never changed; each run is a new image.
+The OpenCV methods need nothing extra. **LaMa** needs the `[sam]` extra
+(`pip install -e '.[sam]'`) and downloads its model (about 208 MB) on first use, so that
+run needs network access. The hidden background is an estimate; see
+`docs/decisions/0006-reconstruction-providers.md` for what each method is good at.
 
 ## Troubleshooting
 

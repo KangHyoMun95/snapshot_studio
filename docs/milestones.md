@@ -7,7 +7,8 @@
 | [M2 — OCR](../prompts/M2.md)                  | Implemented |
 | [M3 — Segmentation](../prompts/M3.md)         | Implemented |
 | [M4 — Text masks](../prompts/M4.md)           | Implemented |
-| M5 and later                                  | Not started |
+| [M5 — Text removal](../prompts/M5.md)         | Implemented |
+| M6 and later                                  | Not started |
 
 **M0** provides the workspace shell, health endpoint, environment
 configuration, and smoke tests.
@@ -40,3 +41,11 @@ mask combination, and a text mask editor (region selection, overlay / mask-only 
 source-vs-mask views, pixel-level zoom, brush, undo/redo, reset to the generated mask).
 See [ADR 0005](decisions/0005-text-mask-extraction.md) for the method evaluation and its
 limitations. Text is not removed yet (M5).
+
+**M5** adds text removal and background reconstruction: a replaceable provider (OpenCV
+Telea / Navier-Stokes / ShiftMap / FSR and LaMa on ONNX Runtime), a provider-independent
+pipeline that grows the mask, crops a processing region and composites so pixels outside
+the mask stay identical to the source, asynchronous runs with full provenance, a compare
+endpoint, and a removal screen with before/after and split views. See
+[ADR 0006](decisions/0006-reconstruction-providers.md): no method wins on every background,
+results are estimates, and ShiftMap and LaMa are slow on large regions.

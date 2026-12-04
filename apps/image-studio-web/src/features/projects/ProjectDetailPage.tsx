@@ -4,7 +4,13 @@ import { EmptyMessage, ErrorMessage, LoadingMessage } from '@/components/ui/Stat
 import { AssetGallery } from '@/features/assets/AssetGallery';
 import { AssetMetadata } from '@/features/assets/AssetMetadata';
 import { useRequest } from '@/hooks/use-request';
-import { projectsHref, reviewHref, segmentHref, textMaskHref } from '@/hooks/use-hash-route';
+import {
+  projectsHref,
+  reconstructHref,
+  reviewHref,
+  segmentHref,
+  textMaskHref,
+} from '@/hooks/use-hash-route';
 import { assetContentUrl, deleteAsset, listAssets, uploadImage } from '@/lib/api/assets';
 import { errorMessage } from '@/lib/api/client';
 import { getProject } from '@/lib/api/projects';
@@ -132,6 +138,9 @@ function Assets({ projectId }: { projectId: string }) {
                     </a>
                     <a href={textMaskHref(projectId, selected.id)} className={buttonClass}>
                       Mặt nạ chữ
+                    </a>
+                    <a href={reconstructHref(projectId, selected.id)} className={buttonClass}>
+                      Xóa chữ
                     </a>
                     <button
                       type="button"
