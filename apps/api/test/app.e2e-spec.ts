@@ -3,8 +3,6 @@ import { Test } from '@nestjs/testing';
 import { apiErrorSchema } from '@snapshot/shared';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
-import { AppModule } from '../src/app.module';
-import { setupApp } from '../src/setup-app';
 
 const TEST_DB = process.env.TEST_DATABASE_URL;
 const describeE2e = TEST_DB ? describe : describe.skip;
@@ -19,6 +17,9 @@ describeE2e('Auth + Presets (e2e)', () => {
     process.env.DATABASE_URL = TEST_DB!;
     process.env.JWT_SECRET = 'e2e-secret-e2e-secret-e2e-secret-123';
     process.env.WEB_ORIGIN = 'http://localhost:3000';
+    // Import trễ: AppModule validate env ngay khi được nạp, mà CI/máy không có DB thì suite này bị skip.
+    const { AppModule } = await import('../src/app.module');
+    const { setupApp } = await import('../src/setup-app');
     const mod = await Test.createTestingModule({ imports: [AppModule] }).compile();
     app = mod.createNestApplication();
     setupApp(app);
