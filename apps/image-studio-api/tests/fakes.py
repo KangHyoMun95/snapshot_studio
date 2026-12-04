@@ -45,3 +45,56 @@ __all__ = [
     "detection",
     "rect",
 ]
+
+
+import numpy as np  # noqa: E402
+
+from app.domain.segmentation import Prompts  # noqa: E402
+from app.providers.segmentation.base import (  # noqa: E402
+    ProviderCapabilities,
+    SegmentationConfig,
+    SegmentationOutput,
+)
+from app.providers.segmentation.base import ProviderFailedError as SegFailed  # noqa: E402,F401
+
+
+class FakeSegmentationProvider:
+    """Deterministic provider: selects the prompt box (or a disc around the first point)."""
+
+    name = "fake-seg"
+    model_id = "fake-seg-1"
+
+    def __init__(
+        self,
+        *,
+        capabilities: ProviderCapabilities | None = None,
+        error: Exception | None = None,
+        mask=None,
+    ):
+        self.capabilities = capabilities or ProviderCapabilities(
+            supports_point_prompts=True,
+            supports_box_prompt=True,
+            supports_soft_mask=False,
+            requires_prompt=True,
+            max_points=4,
+        )
+        self.error = error
+        self.mask = mask  # replaces the computed mask (to test invalid output)
+        self.calls: list[tuple[tuple[int, int], Prompts, str | None]] = []
+
+    def segment(self, image, prompts, config: SegmentationConfig, image_key=None):
+        self.calls.append((image.size, prompts, image_key))
+        if self.error is not None:
+            raise self.error
+        width, height = image.size
+        if self.mask is not None:
+            return SegmentationOutput(mask=self.mask, score=0.5, model_id=self.model_id)
+        mask = np.zeros((height, width), dtype=np.uint8)
+        if prompts.box is not None:
+            box = prompts.box
+            mask[int(box.y) : int(box.y + box.height), int(box.x) : int(box.x + box.width)] = 255
+        elif prompts.points:
+            point = prompts.points[0]
+            yy, xx = np.ogrid[:height, :width]
+            mask[(xx - point.x) ** 2 + (yy - point.y) ** 2 <= 8**2] = 255
+        return SegmentationOutput(mask=mask, score=1.7, model_id=self.model_id, metadata={"fake": 1})

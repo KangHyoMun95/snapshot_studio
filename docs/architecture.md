@@ -17,7 +17,7 @@ services/       use cases: validation, ordering of file and database writes
 repositories/   SQL for projects and assets
 storage/        SQLite connection/migrations/transactions, filesystem storage
 processing/     deterministic image inspection (Pillow), geometry, OCR normalization
-providers/      replaceable OCR provider contract and the PaddleOCR adapter
+providers/      replaceable OCR and segmentation provider contracts and their adapters
 domain/         Project, Asset, AssetKind (no FastAPI/SQLite/Pillow imports)
 schemas/        Pydantic request/response models
 core/           settings, application errors
@@ -87,3 +87,27 @@ router dependency is needed yet.
   come back in image coordinates and nothing screen-based is persisted.
 - Frontend: `features/ocr` (review page, canvas, run panel, region list and
   detail), route `#/projects/<id>/assets/<asset id>`.
+
+## Segmentation (M3)
+
+- `providers/segmentation/base.py` defines `SegmentationProvider.segment(image, prompts,
+config, image_key)` and `ProviderCapabilities` (point prompts, box prompt, soft mask,
+  prompt required, max points). The service validates prompts against the image and the
+  capabilities and rejects what a provider cannot do; nothing is emulated.
+  `providers/segmentation/mobile_sam.py` is the only module that imports ONNX Runtime.
+- **Mask format.** Single-channel 8-bit PNG (lossless) with exactly the pixel size of the
+  EXIF-oriented source image. Binary masks: `0` = excluded, `255` = selected, no other
+  value allowed (validated for provider output and for uploads). Soft masks
+  (`MaskKind.SOFT`, coverage 0..255) are a separate kind and are never mixed with binary
+  masks. A mask is an asset of kind `mask`; table `masks` records source, run, parent
+  revision, origin (`provider` / `user_edit`), selected pixel count, score and provenance.
+- Migration 3: `segmentation_runs` (prompts, config, status, duration, provider and
+  model), `masks`, `derivations` (how a derived asset was made).
+- **Revisions**: the client posts the full edited mask; the server stores it as a new
+  mask whose parent is the previous one. Earlier masks are never changed.
+- **Transparent foreground**: `processing/compositing.apply_mask_as_alpha` copies the
+  source RGB unchanged and uses the mask as alpha; the result is an `intermediate` asset
+  with a `derivations` row.
+- Frontend: `features/segmentation` (page, Konva canvas, pure `mask-editing` and
+  `mask-image` modules), route `#/projects/<id>/assets/<asset id>/segment`. Brush strokes
+  are recorded in image coordinates and replayed for undo/redo.

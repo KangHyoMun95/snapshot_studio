@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { SegmentationPage } from '@/features/segmentation/SegmentationPage';
 import { OcrReviewPage } from '@/features/ocr/OcrReviewPage';
 import { ProjectDetailPage } from '@/features/projects/ProjectDetailPage';
 import { ProjectListPage } from '@/features/projects/ProjectListPage';
@@ -77,7 +78,13 @@ export function App() {
         </div>
       </header>
       <main className="mx-auto max-w-5xl px-6 py-10">
-        {route.name === 'review' ? (
+        {route.name === 'segment' ? (
+          <SegmentationPage
+            key={`${route.projectId}:${route.assetId}`}
+            projectId={route.projectId}
+            assetId={route.assetId}
+          />
+        ) : route.name === 'review' ? (
           <OcrReviewPage
             key={`${route.projectId}:${route.assetId}`}
             projectId={route.projectId}

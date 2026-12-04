@@ -22,3 +22,10 @@ OCR API, and a Konva review screen (zoom, pan, fit, polygon and box overlays,
 text and geometry correction, run selection). See
 [ADR 0003](decisions/0003-ocr-provider.md) for the provider evaluation and its
 limitations, notably limited Vietnamese diacritic accuracy.
+
+**M3** adds prompt-based segmentation (MobileSAM on ONNX Runtime, CPU) behind a
+replaceable provider with declared capabilities, binary masks stored losslessly as
+assets with revisions, a transparent-foreground derivation, and a segmentation screen
+(box/point prompts, mask overlay and opacity, transparent preview, before/after, brush
+add/subtract, undo/redo). See [ADR 0004](decisions/0004-segmentation-provider.md) for
+the evaluation and limitations.

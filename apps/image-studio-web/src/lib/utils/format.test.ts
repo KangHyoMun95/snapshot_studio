@@ -15,3 +15,19 @@ it('parses hash routes and falls back to the project list', () => {
   expect(parseRoute('#/projects/../../etc')).toEqual({ name: 'projects' });
   expect(parseRoute('')).toEqual({ name: 'projects' });
 });
+
+it('parses the segmentation and review routes', () => {
+  const p = 'e'.repeat(32);
+  const a = 'f'.repeat(32);
+  expect(parseRoute(`#/projects/${p}/assets/${a}/segment`)).toEqual({
+    name: 'segment',
+    projectId: p,
+    assetId: a,
+  });
+  expect(parseRoute(`#/projects/${p}/assets/${a}`)).toEqual({
+    name: 'review',
+    projectId: p,
+    assetId: a,
+  });
+  expect(parseRoute(`#/projects/${p}/assets/${a}/segment/x`)).toEqual({ name: 'projects' });
+});

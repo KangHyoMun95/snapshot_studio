@@ -1,0 +1,160 @@
+"""Stores a mask (or any derived image) as a new asset plus its metadata, consistently."""
+
+import hashlib
+import sqlite3
+from typing import Any
+
+import numpy as np
+
+from app.domain.models import Asset, AssetKind
+from app.domain.segmentation import Derivation, Mask, MaskKind, MaskOrigin
+from app.processing.masks import count_selected, encode_mask_png
+from app.repositories.asset_repository import AssetRepository
+from app.repositories.segmentation_repository import SegmentationRepository
+from app.services.clock import new_id, utc_now
+from app.storage.database import transaction
+from app.storage.filesystem import FileStorage
+
+
+def _png_asset(
+    *,
+    asset_id: str,
+    project_id: str,
+    kind: AssetKind,
+    filename: str,
+    path: str,
+    data: bytes,
+    width: int,
+    height: int,
+    parent_asset_id: str,
+    created_at: str,
+) -> Asset:
+    return Asset(
+        id=asset_id,
+        project_id=project_id,
+        kind=kind,
+        original_filename=filename,
+        storage_path=path,
+        mime_type="image/png",
+        image_format="PNG",
+        width=width,
+        height=height,
+        file_size=len(data),
+        sha256=hashlib.sha256(data).hexdigest(),
+        created_at=created_at,
+        parent_asset_id=parent_asset_id,
+    )
+
+
+class DerivedAssetStore:
+    """File first, database second; the file is removed again if the insert fails, so
+    every committed row has its file (same rule as original uploads)."""
+
+    def __init__(self, connection: sqlite3.Connection, storage: FileStorage) -> None:
+        self._connection = connection
+        self._storage = storage
+        self._assets = AssetRepository(connection)
+        self._segmentation = SegmentationRepository(connection)
+
+    def store_mask(
+        self,
+        *,
+        project_id: str,
+        source_asset_id: str,
+        parent_asset_id: str,
+        run_id: str | None,
+        parent_mask_id: str | None,
+        mask: np.ndarray,
+        origin: MaskOrigin,
+        revision: int,
+        score: float | None,
+        provenance: dict[str, Any],
+    ) -> Mask:
+        height, width = mask.shape
+        data = encode_mask_png(mask)
+        asset_id = new_id()
+        created_at = utc_now()
+        path = self._storage.asset_path(project_id, AssetKind.MASK, asset_id, "png")
+        asset = _png_asset(
+            asset_id=asset_id,
+            project_id=project_id,
+            kind=AssetKind.MASK,
+            filename=f"mask-r{revision}.png",
+            path=path,
+            data=data,
+            width=width,
+            height=height,
+            parent_asset_id=parent_asset_id,
+            created_at=created_at,
+        )
+        record = Mask(
+            asset_id=asset_id,
+            project_id=project_id,
+            source_asset_id=source_asset_id,
+            run_id=run_id,
+            parent_mask_id=parent_mask_id,
+            kind=MaskKind.BINARY,
+            origin=origin,
+            width=width,
+            height=height,
+            selected_pixels=count_selected(mask),
+            score=score,
+            created_at=created_at,
+            revision=revision,
+            provenance=provenance,
+        )
+        self._storage.write_new(path, data)
+        try:
+            with transaction(self._connection):
+                self._assets.insert(asset)
+                self._segmentation.insert_mask(record)
+        except BaseException:
+            self._storage.delete_file(path)
+            raise
+        return record
+
+    def store_derived_image(
+        self,
+        *,
+        project_id: str,
+        source_asset_id: str,
+        mask_asset_id: str,
+        operation: str,
+        parameters: dict[str, Any],
+        png_data: bytes,
+        width: int,
+        height: int,
+        filename: str,
+    ) -> Asset:
+        asset_id = new_id()
+        created_at = utc_now()
+        path = self._storage.asset_path(project_id, AssetKind.INTERMEDIATE, asset_id, "png")
+        asset = _png_asset(
+            asset_id=asset_id,
+            project_id=project_id,
+            kind=AssetKind.INTERMEDIATE,
+            filename=filename,
+            path=path,
+            data=png_data,
+            width=width,
+            height=height,
+            parent_asset_id=source_asset_id,
+            created_at=created_at,
+        )
+        derivation = Derivation(
+            asset_id=asset_id,
+            operation=operation,
+            source_asset_id=source_asset_id,
+            mask_asset_id=mask_asset_id,
+            parameters=parameters,
+            created_at=created_at,
+        )
+        self._storage.write_new(path, png_data)
+        try:
+            with transaction(self._connection):
+                self._assets.insert(asset)
+                self._segmentation.insert_derivation(derivation)
+        except BaseException:
+            self._storage.delete_file(path)
+            raise
+        return asset

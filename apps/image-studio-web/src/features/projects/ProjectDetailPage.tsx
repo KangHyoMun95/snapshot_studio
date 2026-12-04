@@ -4,7 +4,7 @@ import { EmptyMessage, ErrorMessage, LoadingMessage } from '@/components/ui/Stat
 import { AssetGallery } from '@/features/assets/AssetGallery';
 import { AssetMetadata } from '@/features/assets/AssetMetadata';
 import { useRequest } from '@/hooks/use-request';
-import { projectsHref, reviewHref } from '@/hooks/use-hash-route';
+import { projectsHref, reviewHref, segmentHref } from '@/hooks/use-hash-route';
 import { assetContentUrl, deleteAsset, listAssets, uploadImage } from '@/lib/api/assets';
 import { errorMessage } from '@/lib/api/client';
 import { getProject } from '@/lib/api/projects';
@@ -126,6 +126,9 @@ function Assets({ projectId }: { projectId: string }) {
                   <div className="flex flex-wrap gap-2">
                     <a href={reviewHref(projectId, selected.id)} className={buttonClass}>
                       Rà soát OCR
+                    </a>
+                    <a href={segmentHref(projectId, selected.id)} className={buttonClass}>
+                      Tách nền
                     </a>
                     <button
                       type="button"

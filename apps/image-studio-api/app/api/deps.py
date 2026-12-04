@@ -7,7 +7,9 @@ from fastapi import Depends, Request
 from app.core.config import Settings
 from app.providers.ocr.holder import OcrProviderHolder
 from app.services.asset_service import AssetService
+from app.providers.segmentation.holder import SegmentationProviderHolder
 from app.services.ocr_service import OcrService
+from app.services.segmentation_service import SegmentationService
 from app.services.project_service import ProjectService
 from app.storage import database
 from app.storage.filesystem import FileStorage
@@ -67,3 +69,21 @@ def get_ocr_service(
 
 OcrServiceDep = Annotated[OcrService, Depends(get_ocr_service)]
 OcrHolderDep = Annotated[OcrProviderHolder, Depends(get_ocr_holder)]
+
+
+def get_segmentation_holder(request: Request) -> SegmentationProviderHolder:
+    holder: SegmentationProviderHolder = request.app.state.segmentation_holder
+    return holder
+
+
+def get_segmentation_service(
+    connection: Annotated[sqlite3.Connection, Depends(get_connection)],
+    storage: Annotated[FileStorage, Depends(get_storage)],
+    holder: Annotated[SegmentationProviderHolder, Depends(get_segmentation_holder)],
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> SegmentationService:
+    return SegmentationService(connection, storage, holder, settings)
+
+
+SegServiceDep = Annotated[SegmentationService, Depends(get_segmentation_service)]
+SegHolderDep = Annotated[SegmentationProviderHolder, Depends(get_segmentation_holder)]
