@@ -94,6 +94,17 @@ Tests that use the real OCR engine are skipped by default; run them with
 extra and the model files in `IMAGE_STUDIO_MODELS_DIR`
 (`tests/test_mobile_sam.py`, same variable).
 
+## Text masks (M4)
+
+Open an image and choose **Mặt nạ chữ**. Select an OCR region (run OCR first) or draw a
+custom region, pick a method and press **Tạo mask cho vùng này**; the pixel mask of the text
+appears over the image. Use **Cọ thêm / Cọ bớt** to fix it by hand, **Tinh chỉnh** for
+morphology, **Mask mềm** for a feathered copy and **Gộp mask đã chọn** to merge masks.
+Every change is saved as a new revision; **Về mask gốc** returns to the generated mask.
+No model is needed (OpenCV only), so nothing is downloaded. The generated mask covers the
+text fill; tick _Gồm cả viền và bóng đổ_ to include outlines and shadows (see
+`docs/decisions/0005-text-mask-extraction.md`).
+
 ## Troubleshooting
 
 If the frontend reports a connection error, run the health request above

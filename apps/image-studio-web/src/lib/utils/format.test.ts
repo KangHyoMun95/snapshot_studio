@@ -31,3 +31,14 @@ it('parses the segmentation and review routes', () => {
   });
   expect(parseRoute(`#/projects/${p}/assets/${a}/segment/x`)).toEqual({ name: 'projects' });
 });
+
+it('parses the text mask route', () => {
+  const p = 'e'.repeat(32);
+  const a = 'f'.repeat(32);
+  expect(parseRoute(`#/projects/${p}/assets/${a}/text-mask`)).toEqual({
+    name: 'textmask',
+    projectId: p,
+    assetId: a,
+  });
+  expect(parseRoute(`#/projects/${p}/assets/${a}/text-mask/x`)).toEqual({ name: 'projects' });
+});

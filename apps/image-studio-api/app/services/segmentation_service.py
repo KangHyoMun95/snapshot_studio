@@ -122,6 +122,10 @@ class SegmentationService:
     def save_revision(self, project_id: str, mask_id: str, data: bytes) -> Mask:
         """Store an edited mask as a new revision; the parent mask stays untouched."""
         parent = self.get_mask(project_id, mask_id)
+        if self._repo.is_text_mask(mask_id):
+            raise ConflictError(
+                "This is a text mask; revise it through the text-masks API", "mask_is_text_mask"
+            )
         if parent.kind != MaskKind.BINARY:
             raise InvalidInputError("Only binary masks can be revised", "mask_not_editable")
         if not data:

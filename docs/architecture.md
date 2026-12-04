@@ -111,3 +111,43 @@ config, image_key)` and `ProviderCapabilities` (point prompts, box prompt, soft 
 - Frontend: `features/segmentation` (page, Konva canvas, pure `mask-editing` and
   `mask-image` modules), route `#/projects/<id>/assets/<asset id>/segment`. Brush strokes
   are recorded in image coordinates and replayed for undo/redo.
+
+## Text masks (M4)
+
+- `processing/text_mask.py` (OpenCV + NumPy, no model) extracts the text pixels of one
+  region. The region is a polygon (OCR region with its user correction applied, or a
+  custom box / polygon / rotated box). The polygon is rasterized on a crop around it
+  (exact centre-in-polygon rule; axis-aligned boxes are exact, slanted edges use 8x
+  supersampling), optionally padded, processed, and the result pasted back at the crop
+  offset, so the mask always has the full size of the EXIF-oriented image.
+- Methods: `local_contrast` (default; background = median-filtered crop, colour distance in
+  Lab, Otsu threshold), `color_distance` (one background colour from the region border),
+  `adaptive_threshold` (grey level). Parameters (`ExtractionParams`) and measured values
+  (threshold, background colour, warnings) are stored with every mask.
+- Refinement (`RefineParams`): open, close, erode, dilate, component filter, hole
+  filling, all confined to the region, then edge expansion which may leave it.
+- **Binary vs soft.** Extraction and refinement only produce binary masks (0/255).
+  `soften` makes a _separate_ soft mask (`MaskKind.SOFT`, Gaussian blur) whose parent is
+  the binary one; soft masks cannot be revised, refined or combined.
+- Migration 4: `text_masks` extends a `masks` row with the root of its lineage, the OCR
+  region id, the operation (`generate`, `refine`, `edit`, `combine`, `soften`), method,
+  parameters, the region polygon actually used and provider metadata. The root mask is the
+  _generated_ mask and is never modified; refinements and manual edits are new revisions
+  pointing at the mask they were made from. Text masks are excluded from the M3 mask list
+  and cannot be revised through the M3 endpoint (409 `mask_is_text_mask`).
+- Generation is synchronous (milliseconds per region, no model download).
+
+| Method and path (under `/api/v1/projects/{id}`) | Purpose                                 |
+| ----------------------------------------------- | --------------------------------------- |
+| `POST /assets/{asset_id}/text-masks`            | generate a mask for a region            |
+| `GET /assets/{asset_id}/text-masks`             | list all text masks (all revisions)     |
+| `POST /assets/{asset_id}/text-masks/combine`    | union / intersection of chosen masks    |
+| `GET /text-masks/{mask_id}`                     | retrieve (pixels at `content_url`)      |
+| `GET /text-masks/{mask_id}/revisions`           | the whole lineage, generated mask first |
+| `POST /text-masks/{mask_id}/revisions`          | save hand-edited pixels (PNG, 0/255)    |
+| `POST /text-masks/{mask_id}/refine`             | morphology, stored as a new revision    |
+| `POST /text-masks/{mask_id}/soft-mask`          | separate soft blending mask             |
+
+- Frontend: `features/textmask` (page, Konva canvas, pure `text-mask-view` helpers),
+  route `#/projects/<id>/assets/<asset id>/text-mask`. It reuses `mask-editing`,
+  `mask-image`, `mask-io`, the shared canvas helpers and `view-transform` from M3.

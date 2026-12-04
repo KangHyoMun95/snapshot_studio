@@ -13,6 +13,7 @@ import {
   type ViewTransform,
 } from '@/lib/coordinates/view-transform';
 import { applyMaskAsAlpha, maskToOverlay } from './mask-image';
+import { makeCanvas, useLoadedImage } from './canvas-utils';
 import type { DecodedImage } from './mask-io';
 
 export type Tool = 'pan' | 'box' | 'fg' | 'bg' | 'add' | 'subtract';
@@ -41,29 +42,6 @@ interface SegmentationCanvasProps {
   onStrokeStart: (point: [number, number]) => void;
   onStrokeMove: (point: [number, number]) => void;
   onStrokeEnd: () => void;
-}
-
-function useLoadedImage(url: string): HTMLImageElement | null {
-  const [state, setState] = useState<{ url: string; image: HTMLImageElement } | null>(null);
-  useEffect(() => {
-    const image = new window.Image();
-    let active = true;
-    image.onload = () => {
-      if (active) setState({ url, image });
-    };
-    image.src = url;
-    return () => {
-      active = false;
-    };
-  }, [url]);
-  return state?.url === url ? state.image : null;
-}
-
-function makeCanvas(width: number, height: number): HTMLCanvasElement {
-  const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
-  return canvas;
 }
 
 function makeChecker(): HTMLCanvasElement {

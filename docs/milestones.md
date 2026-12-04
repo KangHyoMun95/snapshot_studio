@@ -4,7 +4,10 @@
 | --------------------------------------------- | ----------- |
 | [M0 — Foundation](../prompts/M0.md)           | Implemented |
 | [M1 — Workspace and assets](../prompts/M1.md) | Implemented |
-| M2 and later                                  | Not started |
+| [M2 — OCR](../prompts/M2.md)                  | Implemented |
+| [M3 — Segmentation](../prompts/M3.md)         | Implemented |
+| [M4 — Text masks](../prompts/M4.md)           | Implemented |
+| M5 and later                                  | Not started |
 
 **M0** provides the workspace shell, health endpoint, environment
 configuration, and smoke tests.
@@ -29,3 +32,11 @@ assets with revisions, a transparent-foreground derivation, and a segmentation s
 (box/point prompts, mask overlay and opacity, transparent preview, before/after, brush
 add/subtract, undo/redo). See [ADR 0004](decisions/0004-segmentation-provider.md) for
 the evaluation and limitations.
+
+**M4** adds text pixel masks: OpenCV extraction inside OCR regions (or custom boxes,
+polygons and rotated boxes), configurable morphology, binary masks kept apart from soft
+blending masks, a revision lineage (generated mask, refinements, manual edits), explicit
+mask combination, and a text mask editor (region selection, overlay / mask-only /
+source-vs-mask views, pixel-level zoom, brush, undo/redo, reset to the generated mask).
+See [ADR 0005](decisions/0005-text-mask-extraction.md) for the method evaluation and its
+limitations. Text is not removed yet (M5).

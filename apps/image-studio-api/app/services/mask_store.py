@@ -2,6 +2,7 @@
 
 import hashlib
 import sqlite3
+from collections.abc import Callable
 from typing import Any
 
 import numpy as np
@@ -69,10 +70,15 @@ class DerivedAssetStore:
         revision: int,
         score: float | None,
         provenance: dict[str, Any],
+        kind: MaskKind = MaskKind.BINARY,
+        asset_id: str | None = None,
+        in_transaction: Callable[[], None] | None = None,
     ) -> Mask:
+        """Store a mask asset and its row. ``in_transaction`` runs after the mask row is
+        inserted, in the same transaction, so related rows commit or roll back together."""
         height, width = mask.shape
         data = encode_mask_png(mask)
-        asset_id = new_id()
+        asset_id = asset_id or new_id()
         created_at = utc_now()
         path = self._storage.asset_path(project_id, AssetKind.MASK, asset_id, "png")
         asset = _png_asset(
@@ -93,11 +99,11 @@ class DerivedAssetStore:
             source_asset_id=source_asset_id,
             run_id=run_id,
             parent_mask_id=parent_mask_id,
-            kind=MaskKind.BINARY,
+            kind=kind,
             origin=origin,
             width=width,
             height=height,
-            selected_pixels=count_selected(mask),
+            selected_pixels=count_selected(mask) if kind == MaskKind.BINARY else int((mask > 0).sum()),
             score=score,
             created_at=created_at,
             revision=revision,
@@ -108,6 +114,8 @@ class DerivedAssetStore:
             with transaction(self._connection):
                 self._assets.insert(asset)
                 self._segmentation.insert_mask(record)
+                if in_transaction is not None:
+                    in_transaction()
         except BaseException:
             self._storage.delete_file(path)
             raise

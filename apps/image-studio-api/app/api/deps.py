@@ -10,6 +10,7 @@ from app.services.asset_service import AssetService
 from app.providers.segmentation.holder import SegmentationProviderHolder
 from app.services.ocr_service import OcrService
 from app.services.segmentation_service import SegmentationService
+from app.services.text_mask_service import TextMaskService
 from app.services.project_service import ProjectService
 from app.storage import database
 from app.storage.filesystem import FileStorage
@@ -87,3 +88,14 @@ def get_segmentation_service(
 
 SegServiceDep = Annotated[SegmentationService, Depends(get_segmentation_service)]
 SegHolderDep = Annotated[SegmentationProviderHolder, Depends(get_segmentation_holder)]
+
+
+def get_text_mask_service(
+    connection: Annotated[sqlite3.Connection, Depends(get_connection)],
+    storage: Annotated[FileStorage, Depends(get_storage)],
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> TextMaskService:
+    return TextMaskService(connection, storage, settings)
+
+
+TextMaskServiceDep = Annotated[TextMaskService, Depends(get_text_mask_service)]
