@@ -36,3 +36,28 @@ def upload(client, project_id: str, data: bytes, filename: str = "photo.png", mi
     return client.post(
         f"/api/v1/projects/{project_id}/assets", files={"file": (filename, data, mime)}
     )
+
+
+@pytest.fixture
+def make_client(settings):
+    """Build clients bound to a given OCR provider; all are closed at teardown."""
+    clients: list[TestClient] = []
+
+    def factory(provider=None) -> TestClient:
+        test_client = TestClient(create_app(settings, ocr_provider=provider))
+        test_client.__enter__()
+        clients.append(test_client)
+        return test_client
+
+    yield factory
+    for test_client in clients:
+        test_client.__exit__(None, None, None)
+
+
+def make_exif_jpeg(stored_size: tuple[int, int], orientation: int) -> bytes:
+    image = Image.new("RGB", stored_size, (10, 120, 200))
+    exif = Image.Exif()
+    exif[0x0112] = orientation
+    buffer = BytesIO()
+    image.save(buffer, format="JPEG", exif=exif)
+    return buffer.getvalue()

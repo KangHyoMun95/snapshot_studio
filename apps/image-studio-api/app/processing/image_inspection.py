@@ -23,6 +23,10 @@ class ImageInfo:
     height: int
 
 
+# EXIF orientations 5-8 rotate the picture by 90 degrees when displayed.
+_EXIF_ORIENTATION = 0x0112
+_TRANSPOSING_ORIENTATIONS = {5, 6, 7, 8}
+
 _SUPPORTED = {
     "PNG": ("image/png", "png"),
     "JPEG": ("image/jpeg", "jpg"),
@@ -33,6 +37,9 @@ _SUPPORTED = {
 def inspect_image(data: bytes, max_pixels: int, max_side: int) -> ImageInfo:
     """Identify and fully decode ``data``; raise ``ImageRejectedError`` if unusable.
 
+    ``width`` and ``height`` describe the EXIF-oriented image, as browsers display it and
+    as all coordinates in Image Studio refer to it; the stored bytes are never changed.
+
     Dimensions are checked from the header before any pixel decoding so that a small
     file declaring a huge canvas cannot exhaust memory.
     """
@@ -42,6 +49,8 @@ def inspect_image(data: bytes, max_pixels: int, max_side: int) -> ImageInfo:
             with Image.open(BytesIO(data)) as image:
                 image_format = image.format or ""
                 width, height = image.size
+                if image.getexif().get(_EXIF_ORIENTATION) in _TRANSPOSING_ORIENTATIONS:
+                    width, height = height, width  # report the size a browser displays
                 if image_format not in _SUPPORTED:
                     raise ImageRejectedError(
                         "unsupported_format", "Only PNG, JPEG and WebP images are supported"

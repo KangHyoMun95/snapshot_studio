@@ -15,3 +15,10 @@ API, and the project list, project detail, gallery, preview and metadata UI.
 Only the `original` asset kind is ingested; the other kinds (`intermediate`,
 `mask`, `reconstruction`, `preview`, `export`) exist in the schema for later
 milestones. See [ADR 0002](decisions/0002-projects-and-asset-storage.md).
+
+**M2** adds OCR behind a replaceable provider (PaddleOCR, CPU), persisted OCR
+runs and text regions with raw results kept apart from user corrections, the
+OCR API, and a Konva review screen (zoom, pan, fit, polygon and box overlays,
+text and geometry correction, run selection). See
+[ADR 0003](decisions/0003-ocr-provider.md) for the provider evaluation and its
+limitations, notably limited Vietnamese diacritic accuracy.

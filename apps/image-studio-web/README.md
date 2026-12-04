@@ -13,6 +13,21 @@ python3 -m venv apps/image-studio-api/.venv
 apps/image-studio-api/.venv/bin/python -m pip install -c apps/image-studio-api/constraints.txt -e 'apps/image-studio-api[test]'
 ```
 
+## OCR engine (optional, needed for M2)
+
+PaddleOCR is not part of the base install. To run OCR (about 1.3 GB in `.venv`):
+
+```sh
+apps/image-studio-api/.venv/bin/python -m pip install -c apps/image-studio-api/constraints.txt -e 'apps/image-studio-api[ocr]'
+```
+
+Models (about 230 MB) are downloaded on the first OCR run of each language into
+`~/.paddlex`, so the first run needs network access and takes longer. Without
+the engine, OCR runs fail with a message explaining this; everything else works.
+See [ADR 0003](../../docs/decisions/0003-ocr-provider.md) for limitations,
+including limited accuracy of Vietnamese diacritics. After an OCR run, correct
+text and region geometry in the review screen (select an image, then **Rà soát OCR**).
+
 ## Run
 
 From the repository root, start each application in a separate terminal:
@@ -57,6 +72,10 @@ pnpm --filter @snapshot/image-studio-web build
 pnpm exec eslint apps/image-studio-web
 (cd apps/image-studio-api && .venv/bin/python -m pytest)
 ```
+
+Tests that use the real OCR engine are skipped by default; run them with
+`IMAGE_STUDIO_RUN_ENGINE_TESTS=1 .venv/bin/python -m pytest tests/test_paddle_engine.py`
+(needs the `[ocr]` extra and downloaded models).
 
 ## Troubleshooting
 

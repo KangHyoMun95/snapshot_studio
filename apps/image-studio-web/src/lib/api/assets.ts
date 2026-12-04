@@ -4,6 +4,9 @@ import type { Asset } from './types';
 export const listAssets = (projectId: string, signal?: AbortSignal) =>
   apiRequest<Asset[]>(`/api/v1/projects/${projectId}/assets`, { signal });
 
+export const getAsset = (projectId: string, assetId: string, signal?: AbortSignal) =>
+  apiRequest<Asset>(`/api/v1/projects/${projectId}/assets/${assetId}`, { signal });
+
 export function uploadImage(projectId: string, file: File): Promise<Asset> {
   const form = new FormData();
   form.append('file', file);
