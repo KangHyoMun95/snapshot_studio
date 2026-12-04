@@ -1,14 +1,23 @@
 import { useEffect, useState } from 'react';
 
-export type Route = { name: 'projects' } | { name: 'project'; projectId: string };
+export type Route =
+  | { name: 'projects' }
+  | { name: 'project'; projectId: string }
+  | { name: 'review'; projectId: string; assetId: string };
 
 export function parseRoute(hash: string): Route {
+  const review = /^#\/projects\/([0-9a-f]{32})\/assets\/([0-9a-f]{32})$/.exec(hash);
+  if (review?.[1] && review[2]) {
+    return { name: 'review', projectId: review[1], assetId: review[2] };
+  }
   const match = /^#\/projects\/([0-9a-f]{32})$/.exec(hash);
   return match?.[1] ? { name: 'project', projectId: match[1] } : { name: 'projects' };
 }
 
 export const projectsHref = '#/';
 export const projectHref = (projectId: string) => `#/projects/${projectId}`;
+export const reviewHref = (projectId: string, assetId: string) =>
+  `#/projects/${projectId}/assets/${assetId}`;
 
 export function useHashRoute(): Route {
   const [hash, setHash] = useState(() => window.location.hash);

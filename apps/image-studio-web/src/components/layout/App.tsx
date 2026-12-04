@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { OcrReviewPage } from '@/features/ocr/OcrReviewPage';
 import { ProjectDetailPage } from '@/features/projects/ProjectDetailPage';
 import { ProjectListPage } from '@/features/projects/ProjectListPage';
 import { useHashRoute } from '@/hooks/use-hash-route';
@@ -76,7 +77,13 @@ export function App() {
         </div>
       </header>
       <main className="mx-auto max-w-5xl px-6 py-10">
-        {route.name === 'project' ? (
+        {route.name === 'review' ? (
+          <OcrReviewPage
+            key={`${route.projectId}:${route.assetId}`}
+            projectId={route.projectId}
+            assetId={route.assetId}
+          />
+        ) : route.name === 'project' ? (
           <ProjectDetailPage key={route.projectId} projectId={route.projectId} />
         ) : (
           <ProjectListPage />

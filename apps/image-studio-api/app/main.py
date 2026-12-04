@@ -7,9 +7,13 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
-from .api import assets, health, projects
+from .api import assets, health, ocr, projects
 from .core.config import Settings
 from .core.errors import AppError
+from .providers.ocr.base import OcrProvider
+from .providers.ocr.holder import OcrProviderHolder, holder_for
+from .providers.ocr.paddle import create_paddle_provider
+from .services.ocr_service import recover_interrupted_runs
 from .storage.database import initialize_database
 
 # Multipart framing adds a little to the file itself.
@@ -41,16 +45,25 @@ class RejectOversizedBody:
         await self._app(scope, receive, send)
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None, ocr_provider: OcrProvider | None = None
+) -> FastAPI:
+    """Build the app. ``ocr_provider`` replaces the configured engine (used by tests)."""
     settings = settings or Settings()
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         initialize_database(settings.database_path)
+        recover_interrupted_runs(settings)
         yield
 
     app = FastAPI(title="Image Studio API", version="0.1.0", lifespan=lifespan)
     app.state.settings = settings
+    app.state.ocr_holder = (
+        holder_for(ocr_provider)
+        if ocr_provider is not None
+        else OcrProviderHolder("paddleocr", create_paddle_provider)
+    )
 
     @app.exception_handler(AppError)
     async def handle_app_error(_: Request, error: AppError) -> JSONResponse:
@@ -73,4 +86,5 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(health.router)
     app.include_router(projects.router, prefix="/api/v1")
     app.include_router(assets.router, prefix="/api/v1")
+    app.include_router(ocr.router, prefix="/api/v1")
     return app

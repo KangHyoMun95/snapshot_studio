@@ -62,6 +62,11 @@ const MESSAGES: Record<string, string> = {
   image_too_large: 'Kích thước ảnh vượt quá giới hạn cho phép.',
   file_too_large: 'Tệp vượt quá dung lượng tối đa cho phép.',
   payload_too_large: 'Tệp vượt quá dung lượng tối đa cho phép.',
+  ocr_run_not_found: 'Không tìm thấy lượt OCR.',
+  text_region_not_found: 'Không tìm thấy vùng chữ.',
+  invalid_text: 'Văn bản không hợp lệ (không được để trống, tối đa 5000 ký tự).',
+  invalid_polygon: 'Hình học vùng chữ không hợp lệ.',
+  polygon_out_of_bounds: 'Các điểm của vùng chữ phải nằm trong ảnh.',
 };
 
 export function errorMessage(error: unknown): string {

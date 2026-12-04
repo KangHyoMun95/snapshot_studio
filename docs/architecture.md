@@ -16,7 +16,8 @@ api/            routes: HTTP wiring only
 services/       use cases: validation, ordering of file and database writes
 repositories/   SQL for projects and assets
 storage/        SQLite connection/migrations/transactions, filesystem storage
-processing/     deterministic image inspection (Pillow)
+processing/     deterministic image inspection (Pillow), geometry, OCR normalization
+providers/      replaceable OCR provider contract and the PaddleOCR adapter
 domain/         Project, Asset, AssetKind (no FastAPI/SQLite/Pillow imports)
 schemas/        Pydantic request/response models
 core/           settings, application errors
@@ -66,3 +67,23 @@ core/           settings, application errors
 `features/projects` and `features/assets` (screens), `components/ui` (dialog,
 status messages). Navigation uses the URL hash (`#/`, `#/projects/<id>`), so no
 router dependency is needed yet.
+
+## OCR (M2)
+
+- `providers/ocr/base.py` defines `OcrProvider.recognize(image, config)`, which
+  returns `RawDetection`s in the pixel coordinates of the image it was given.
+  `processing/ocr_normalization.py` validates them, maps them back to the
+  original image (`ResizeTransform`), clips, orders and computes the bounding
+  box and rotation. A malformed detection is dropped and reported in the run's
+  `warnings`; a malformed response fails the run.
+- Tables `ocr_runs` and `text_regions` (migration 2). Runs are never
+  overwritten; each run keeps its provider, model id, configuration, status,
+  duration, warnings and error. Regions store the raw output and, in separate
+  `corrected_*` columns, the user's corrected text and polygon.
+- **Coordinates** are original-image pixels of the EXIF-oriented image (what a
+  browser displays), origin top-left, bounding boxes half-open
+  `x, y, width, height`. The frontend keeps zoom and pan in a `ViewTransform`
+  (`lib/coordinates/view-transform.ts`); one Konva `Group` carries it, so edits
+  come back in image coordinates and nothing screen-based is persisted.
+- Frontend: `features/ocr` (review page, canvas, run panel, region list and
+  detail), route `#/projects/<id>/assets/<asset id>`.

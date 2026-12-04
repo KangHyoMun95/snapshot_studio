@@ -17,6 +17,8 @@ dependencies = [
 
 [project.optional-dependencies]
 test = ["httpx>=0.28,<1", "pytest>=8,<10"]
+# Real OCR engine. Models are downloaded by PaddleOCR on first use (see docs/decisions/0003).
+ocr = ["paddleocr>=3.8,<4", "paddlepaddle>=3.3,<4"]
 
 [tool.setuptools.packages.find]
 include = ["app*"]

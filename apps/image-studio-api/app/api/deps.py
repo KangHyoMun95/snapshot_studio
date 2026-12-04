@@ -5,7 +5,9 @@ from typing import Annotated
 from fastapi import Depends, Request
 
 from app.core.config import Settings
+from app.providers.ocr.holder import OcrProviderHolder
 from app.services.asset_service import AssetService
+from app.services.ocr_service import OcrService
 from app.services.project_service import ProjectService
 from app.storage import database
 from app.storage.filesystem import FileStorage
@@ -48,3 +50,20 @@ def get_asset_service(
 ProjectServiceDep = Annotated[ProjectService, Depends(get_project_service)]
 AssetServiceDep = Annotated[AssetService, Depends(get_asset_service)]
 SettingsDep = Annotated[Settings, Depends(get_settings)]
+
+
+def get_ocr_holder(request: Request) -> OcrProviderHolder:
+    holder: OcrProviderHolder = request.app.state.ocr_holder
+    return holder
+
+
+def get_ocr_service(
+    connection: Annotated[sqlite3.Connection, Depends(get_connection)],
+    storage: Annotated[FileStorage, Depends(get_storage)],
+    holder: Annotated[OcrProviderHolder, Depends(get_ocr_holder)],
+) -> OcrService:
+    return OcrService(connection, storage, holder)
+
+
+OcrServiceDep = Annotated[OcrService, Depends(get_ocr_service)]
+OcrHolderDep = Annotated[OcrProviderHolder, Depends(get_ocr_holder)]
