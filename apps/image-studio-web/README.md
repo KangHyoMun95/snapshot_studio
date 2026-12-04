@@ -1,0 +1,58 @@
+# Image Reconstruction Studio
+
+Image Studio runs as two independent local applications. Use Node.js 22
+(`nvm use`), pnpm 10.16.1, and Python 3.11 or later.
+
+## Install
+
+Run from the repository root:
+
+```sh
+pnpm install --frozen-lockfile
+python3 -m venv apps/image-studio-api/.venv
+apps/image-studio-api/.venv/bin/python -m pip install -c apps/image-studio-api/constraints.txt -e 'apps/image-studio-api[test]'
+```
+
+## Run
+
+From the repository root, start each application in a separate terminal:
+
+```sh
+pnpm dev:image-studio:api
+```
+
+```sh
+pnpm dev:image-studio:web
+```
+
+Open http://127.0.0.1:5173. The frontend checks the API when the page loads.
+The health endpoint returns `{"status":"ok","service":"image-studio-api"}`.
+
+```sh
+curl --fail http://127.0.0.1:8000/api/v1/health
+```
+
+Copy either app's `.env.example` to `.env` in the same directory to customize
+its settings. The frontend reads `VITE_IMAGE_STUDIO_API_URL` at startup or build
+time. The API accepts `IMAGE_STUDIO_ENVIRONMENT` (`development` or `production`)
+and `IMAGE_STUDIO_CORS_ORIGINS` (a JSON array of exact HTTP or HTTPS origins).
+Development defaults allow port 5173 on loopback. Production defaults to an
+empty allowlist. Set explicit origins if the deployed frontend uses a distinct
+origin. Restart the respective development server after changing settings.
+
+## Verify
+
+Run from the repository root:
+
+```sh
+pnpm --filter @snapshot/image-studio-web test
+pnpm --filter @snapshot/image-studio-web build
+pnpm exec eslint apps/image-studio-web
+(cd apps/image-studio-api && .venv/bin/python -m pytest)
+```
+
+## Troubleshooting
+
+If the frontend reports a connection error, run the health request above
+and verify that the frontend URL is listed in the API's CORS configuration.
+After correcting the configuration, reload the page or select **Thử lại**.

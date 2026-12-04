@@ -8,6 +8,8 @@
   },
   "scripts": {
     "dev": "pnpm --filter @snapshot/shared build && pnpm snaps:gen && concurrently -k -n shared,snaps,api,web -c gray,magenta,blue,green \"pnpm --filter @snapshot/shared dev\" \"pnpm --filter @snapshot/web snaps:gen --watch\" \"pnpm --filter @snapshot/api dev\" \"pnpm --filter @snapshot/web dev\"",
+    "dev:image-studio:web": "pnpm --filter @snapshot/image-studio-web dev",
+    "dev:image-studio:api": "cd apps/image-studio-api && .venv/bin/python -m uvicorn app.main:create_app --factory --reload --host 127.0.0.1 --port 8000",
     "build": "pnpm --filter @snapshot/shared build && pnpm -r --workspace-concurrency=1 --filter \"!@snapshot/shared\" build",
     "lint": "eslint .",
     "format": "prettier --write .",
